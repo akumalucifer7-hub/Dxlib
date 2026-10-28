@@ -43,6 +43,7 @@ public:
     CharacterStateID GetCurrentStateID() const { return currentStateID; }
     int GetModelHandle() const { return modelHandle; }
     Animstate& GetAnimState() { return animstate; }
+	float GetDeltaTime() const { return deltaTime; }
     VECTOR GetPos() const { return pos; }
     void SetPos(const VECTOR& newPos) { pos = newPos; }
     float GetAngle() const { return angle; }
