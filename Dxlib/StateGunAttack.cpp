@@ -9,14 +9,16 @@ void GunAttackState::OnEnter(Character& owner, const GameContext& context)
 {
     owner.SetAnimation(static_cast<int>(Character::CharacterStateID::GunAttack), false);
     hasFired = false;
+    isNextAttackRequested = false; // 念のため初期化
 }
 
 void GunAttackState::Update(Character& owner, const GameContext& context)
 {
+    // 入力の受け付け
     if (owner.GetController())
     {
         CommandState cmd = owner.GetController()->GetCommand(owner, context);
-        if (cmd.isAttack) // 銃攻撃の入力フラグ（cmd.isGunAttack 等がある場合は適宜差し替え）
+        if (cmd.isAttack) // 銃攻撃の入力フラグ
         {
             isNextAttackRequested = true;
         }
@@ -24,48 +26,49 @@ void GunAttackState::Update(Character& owner, const GameContext& context)
 
     Player* pPlayer = dynamic_cast<Player*>(&owner);
     float normTime = owner.GetAnimNormalizedTime();
+
+    // --- 弾の発射処理 ---
+    // (normTime が 0.35f 以上のタイミングで発射)
     if (!hasFired && normTime >= 0.35f)
     {
         if (pPlayer)
         {
             Weapon& rightGun = pPlayer->GetRightGun();
-			Weapon& leftGun = pPlayer->GetLeftGun();
-            // 1. 発射位置：銃口ボーンのリアルタイム・ワールド座標
+            Weapon& leftGun = pPlayer->GetLeftGun();
             VECTOR muzzlePos1 = rightGun.GetMuzzlePosition();
-            VECTOR muzzzlePos2= leftGun.GetMuzzlePosition();
-            // 2. プレイヤーの真の正面向き（DX_PI_F の180度反転を考慮してマイナスを付与）
+            VECTOR muzzzlePos2 = leftGun.GetMuzzlePosition();
+
             float angle = pPlayer->GetAngle();
             VECTOR forwardDir = VGet(-sinf(angle), 0.0f, -cosf(angle));
-            forwardDir = VNorm(forwardDir); // 正規化（長さ1のベクトルにする）
+            forwardDir = VNorm(forwardDir);
 
-            // 3. 弾丸の生成（銃口の位置から、プレイヤーの正面へ水平に直線飛翔）
             BulletManager::Instance().SpawnBullet(muzzlePos1, forwardDir, 180.0f);
             BulletManager::Instance().SpawnBullet(muzzzlePos2, forwardDir, 180.0f);
 
-            AudioManager::Instance().Play("GunShot", DX_PLAYTYPE_BACK);
-
             float effectRotY = angle + DX_PI_F;
             EffectManager::Instance().Play("MuzzleFlash", muzzlePos1, effectRotY, 1.0f);
-            EffectManager::Instance().Play("MuzzleFlash", muzzzlePos2, effectRotY, 1.0f);   
+            EffectManager::Instance().Play("MuzzleFlash", muzzzlePos2, effectRotY, 1.0f);
 
-            // SE再生
             AudioManager::Instance().Play("GunShot", DX_PLAYTYPE_BACK);
             hasFired = true;
         }
     }
 
+    // 連射（キャンセル）の処理
+    //発射後（例えばアニメーション進行度が55%以降）に入力があれば次弾へ即遷移
+    //キャンセル可能になるタイミング (0.55f) は、アニメーションの速度に合わせて調整してください。
+    const float cancelTiming = 0.55f;
+    if (hasFired && isNextAttackRequested && normTime >= cancelTiming)
+    {
+        owner.ChangeState(std::make_unique<GunAttackState>(), context);
+        return; // ChangeState後は以降の処理を行わずに抜ける
+    }
+
+    // --- アニメーションが最後まで再生された場合 ---
+    // キャンセル入力がなく、アニメーションが終了したらIdleへ戻る
     if (owner.GetIsAnimationEnd())
     {
-		if (isNextAttackRequested)
-		{
-			// 次の攻撃への遷移要求がある場合、再度 GunAttackState に遷移
-			owner.ChangeState(std::make_unique<GunAttackState>(), context);
-		}
-		else
-		{
-			// アニメーション終了後は Idle 状態に戻す
-			owner.ChangeState(std::make_unique<StateIdle>(), context);
-		}
+        owner.ChangeState(std::make_unique<StateIdle>(), context);
     }
 }
 
