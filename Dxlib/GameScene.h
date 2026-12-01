@@ -10,6 +10,8 @@
 #include"GameContext.h"
 #include "Animator.h"
 #include "UserInterface.h"
+#include"Bullet.h"
+#include "EffectManager.h"
 class GameScene
 {
 public:

@@ -6,7 +6,7 @@
 #include"StateFall.h"
 #include "Character.h"
 #include "IController.h"
-
+#include"StateGunAttack.h"
 void StateIdle::OnEnter(Character& owner, const GameContext& context)
 {
     // 1. フラグの初期化
@@ -68,6 +68,12 @@ void StateIdle::Update(Character& owner, const GameContext& context)
     if (!owner.GetIsGround())
     {
         owner.ChangeState(std::make_unique<StateFall>(), context);
+    }
+	//7. ガン攻撃判定
+    if (cmd.isGunAttack)
+    {
+		owner.ChangeState(std::make_unique<GunAttackState>(), context);
+		return;
     }
 }
 
