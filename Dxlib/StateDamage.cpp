@@ -2,7 +2,9 @@
 #include "StateIdle.h"
 #include "Character.h"
 #include "AudioManager.h"
-
+#include "Player.h"
+#include "GameContext.h"
+#include"Villain.h"
 void StateDamage::OnEnter(Character& owner, const GameContext& context)
 {
     // 1. 攻撃動作などを中断し、無敵状態を設定
@@ -11,7 +13,10 @@ void StateDamage::OnEnter(Character& owner, const GameContext& context)
 
     // 2. 被弾アニメーションを単発再生
     owner.SetAnimation(static_cast<int>(Character::CharacterStateID::Damage1), false);
-	AudioManager::Instance().Play("Hit", DX_PLAYTYPE_BACK);
+	//もし近接攻撃の場合は、AudioManager::Instance().Play("Damage", DX_PLAYTYPE_BACK); 
+	
+        AudioManager::Instance().Play("Damage", DX_PLAYTYPE_BACK);
+	
 }
 
 void StateDamage::Update(Character& owner, const GameContext& context)

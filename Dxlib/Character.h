@@ -75,7 +75,6 @@ public:
 	bool GetIsInvincible() const { return isInvincible; }
 	void SetIsInvincible(bool invincible) { isInvincible = invincible; }
     float GetAnimNormalizedTime() const { return animstate.GetNormalizedTime(); }
-	float GetDeltaTime() const { return deltaTime; }
 	float GetHP() const { return HP; }
 	float GetMaxHP() const { return maxHP; }
 	void SetHP(float newHP) { HP = newHP; }

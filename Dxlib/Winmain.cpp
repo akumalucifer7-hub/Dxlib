@@ -60,6 +60,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     AudioManager::Instance().Load("Run", "Assets/Sounds/Run.mp3");
     AudioManager::Instance().Load("Hit", "Assets/Sounds/Hit.mp3");
     AudioManager::Instance().Load("Parry", "Assets/Sounds/Parry.mp3");
+	AudioManager::Instance().Load("Attack", "Assets/Sounds/Attack.mp3");
+	AudioManager::Instance().Load("GunShot", "Assets/Sounds/GunShot.mp3");
 
     // ŽžŠÔŒv‘ª‚ÌŠJŽn
     LONGLONG prevTime = GetNowHiPerformanceCount();

@@ -102,6 +102,7 @@ void StateAttack::Update(Character& character, const GameContext& context)
             character.ChangeState(std::make_unique<StateIdle>(), context);
         }
     }
+	
 }
 
 void StateAttack::OnExit(Character& character, const GameContext& context)
