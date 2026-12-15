@@ -15,7 +15,7 @@ void StateDamage::OnEnter(Character& owner, const GameContext& context)
     owner.SetAnimation(static_cast<int>(Character::CharacterStateID::Damage1), false);
 	//もし近接攻撃の場合は、AudioManager::Instance().Play("Damage", DX_PLAYTYPE_BACK); 
 	
-        AudioManager::Instance().Play("Damage", DX_PLAYTYPE_BACK);
+        AudioManager::Instance().Play("Hit", DX_PLAYTYPE_BACK);
 	
 }
 

@@ -3,7 +3,7 @@
 #pragma once
 #include "IController.h"
 #include "DxLib.h"
-
+#include <vector>
 class AIController : public IController
 {
 public:
@@ -30,6 +30,12 @@ public:
     CommandState GetCommand(const Character& owner, const GameContext& context) const override;
 
 private:
+	// ★ 追跡経路の管理用変数
+	// mutable を付けることで、const メソッド内でも変更可能にする
+    mutable std::vector<VECTOR> currentPath;
+    mutable int currentWaypointIndex = 0;
+    mutable float pathUpdateTimer = 0.0f;
+
     mutable AIMode currentMode = AIMode::Idle;
     mutable float stateTimer = 0.0f;
     mutable float attackCooldown = 0.0f;

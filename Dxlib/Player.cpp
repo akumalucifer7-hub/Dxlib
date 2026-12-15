@@ -77,7 +77,7 @@ void Player::Init(const GameContext& context)
     {
         context.animator->initAnimator(modelHandle, animstate, static_cast<int>(CharacterStateID::Idle));
     }
-    pos = VGet(0.0f, 0.0f, -70.0f);
+    pos = VGet(0.0f, 0.0f, -60.0f);
 
 }
 

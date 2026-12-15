@@ -1,11 +1,11 @@
-
 #include "AIController.h"
 #include "Character.h"
-#include"Player.h"
-
+#include "Player.h"
+#include "Field.h" // ★追加
 #include "GameContext.h"
 #include <cmath>
 #include <cstdlib>
+
 AIController::AIController()
 {
     currentMode = AIMode::Idle;
@@ -13,6 +13,8 @@ AIController::AIController()
     attackCooldown = 0.0f;
     keepTypeTimer = 0.0f;
     currentKeepType = KeepDistType::Back;
+    currentWaypointIndex = 0;
+    pathUpdateTimer = 0.0f;
 }
 
 CommandState AIController::GetCommand(const Character& owner, const GameContext& context) const
@@ -24,6 +26,7 @@ CommandState AIController::GetCommand(const Character& owner, const GameContext&
 
     if (stateTimer > 0.0f) stateTimer -= deltaTime;
     if (attackCooldown > 0.0f) attackCooldown -= deltaTime;
+    if (pathUpdateTimer > 0.0f) pathUpdateTimer -= deltaTime;
 
     // プレイヤーとの相対位置計算
     VECTOR myPos = owner.GetPos();
@@ -32,70 +35,108 @@ CommandState AIController::GetCommand(const Character& owner, const GameContext&
     toPlayer.y = 0.0f;
     float distToPlayer = VSize(toPlayer);
 
-    // ★ 移動中・移動先でも常にプレイヤーの方向に向き直す
-    if (distToPlayer > 0.001f)
-    {
-        float targetAngle = atan2f(toPlayer.x, toPlayer.z) + DX_PI_F;
-        const_cast<Character&>(owner).SetAngle(targetAngle);
-    }
-
     UpdateAIMode(owner, context, distToPlayer);
 
-    // -------------------------------------------------------------
     // モードごとのコマンド生成
-    // -------------------------------------------------------------
     switch (currentMode)
     {
     case AIMode::Approach:
     {
-        if (distToPlayer > 0.001f)
+        VECTOR targetPos = playerPos;
+
+        if (context.field)
         {
-            VECTOR dir = VNorm(toPlayer);
+            // 0.3秒ごとにA*で最新経路を再計算（負荷軽減しつつプレイヤーの移動に追従）
+            if (pathUpdateTimer <= 0.0f || currentPath.empty())
+            {
+                currentPath = context.field->FindPath(myPos, playerPos);
+                currentWaypointIndex = 0;
+                pathUpdateTimer = 0.3f;
+            }
+
+            // 現在のウェイポイントに十分近づいたら次のウェイポイントへ進める
+            while (currentWaypointIndex < static_cast<int>(currentPath.size()))
+            {
+                VECTOR toWp = VSub(currentPath[currentWaypointIndex], myPos);
+                toWp.y = 0.0f;
+                if (VSize(toWp) < 4.0f)
+                {
+                    currentWaypointIndex++;
+                }
+                else
+                {
+                    break;
+                }
+            }
+
+            if (currentWaypointIndex < static_cast<int>(currentPath.size()))
+            {
+                targetPos = currentPath[currentWaypointIndex];
+            }
+        }
+
+        VECTOR toTarget = VSub(targetPos, myPos);
+        toTarget.y = 0.0f;
+        if (VSize(toTarget) > 0.001f)
+        {
+            VECTOR dir = VNorm(toTarget);
             cmd.moveX = dir.x;
             cmd.moveY = dir.z;
+
+            // 移動中は進行方向（柱を回り込む方向）へ向く
+            float moveAngle = atan2f(dir.x, dir.z) + DX_PI_F;
+            const_cast<Character&>(owner).SetAngle(moveAngle);
         }
         break;
     }
 
     case AIMode::Attack:
     {
+        // 攻撃時はプレイヤーの方向へ向き直す
+        if (distToPlayer > 0.001f)
+        {
+            float targetAngle = atan2f(toPlayer.x, toPlayer.z) + DX_PI_F;
+            const_cast<Character&>(owner).SetAngle(targetAngle);
+        }
         cmd.isAttack = true;
         break;
     }
 
     case AIMode::KeepDistance:
     {
-        // 牽制パターンの更新（0.4〜0.8秒ごとにパターン変更）
+        // 牽制中は常にプレイヤーを見据える
+        if (distToPlayer > 0.001f)
+        {
+            float targetAngle = atan2f(toPlayer.x, toPlayer.z) + DX_PI_F;
+            const_cast<Character&>(owner).SetAngle(targetAngle);
+        }
+
         UpdateKeepDistanceBehavior(deltaTime);
 
         if (distToPlayer > 0.001f)
         {
-            VECTOR forward = VNorm(toPlayer);                     // プレイヤーへ向かうベクトル
-            VECTOR left = VGet(-forward.z, 0.0f, forward.x);      // 左方向のベクトル
+            VECTOR forward = VNorm(toPlayer);
+            VECTOR left = VGet(-forward.z, 0.0f, forward.x);
 
             switch (currentKeepType)
             {
             case KeepDistType::Back:
-                // 後退（プレイヤーと反対方向）
                 cmd.moveX = -forward.x * 0.7f;
                 cmd.moveY = -forward.z * 0.7f;
                 break;
 
             case KeepDistType::StrafeLeft:
-                // 左へステップ・横移動
                 cmd.moveX = left.x * 0.5f;
                 cmd.moveY = left.z * 0.5f;
                 break;
 
             case KeepDistType::StrafeRight:
-                // 右へステップ・横移動
                 cmd.moveX = -left.x * 0.5f;
                 cmd.moveY = -left.z * 0.5f;
                 break;
 
             case KeepDistType::Watch:
             default:
-                // 立ち止まって睨み合い（移動入力なし）
                 cmd.moveX = 0.0f;
                 cmd.moveY = 0.0f;
                 break;
@@ -107,40 +148,19 @@ CommandState AIController::GetCommand(const Character& owner, const GameContext&
     case AIMode::CoolingDown:
     case AIMode::Idle:
     default:
+        // 待機中もプレイヤーの方向を向く
+        if (distToPlayer > 0.001f)
+        {
+            float targetAngle = atan2f(toPlayer.x, toPlayer.z) + DX_PI_F;
+            const_cast<Character&>(owner).SetAngle(targetAngle);
+        }
         break;
     }
 
     return cmd;
 }
 
-void AIController::UpdateKeepDistanceBehavior(float deltaTime) const
-{
-    keepTypeTimer -= deltaTime;
-    if (keepTypeTimer <= 0.0f)
-    {
-        // 0.4秒〜0.8秒間隔で行動パターンをランダムに選ぶ
-        keepTypeTimer = 0.4f + (rand() % 40 / 100.0f);
-
-        int roll = rand() % 100;
-        if (roll < 40)
-        {
-            currentKeepType = KeepDistType::Back;        // 40% で後退
-        }
-        else if (roll < 65)
-        {
-            currentKeepType = KeepDistType::StrafeLeft;  // 25% で左移動
-        }
-        else if (roll < 90)
-        {
-            currentKeepType = KeepDistType::StrafeRight; // 25% で右移動
-        }
-        else
-        {
-            currentKeepType = KeepDistType::Watch;       // 10% で立ち止まり
-        }
-    }
-}
-
+// ※ UpdateKeepDistanceBehavior と UpdateAIMode は既存のコードのまま変更不要です
 void AIController::UpdateAIMode(const Character& owner, const GameContext& context, float distToPlayer) const
 {
     Character::CharacterStateID currentState = owner.GetCurrentStateID();
@@ -210,5 +230,33 @@ void AIController::UpdateAIMode(const Character& owner, const GameContext& conte
     else
     {
         currentMode = AIMode::Idle;
+    }
+}
+
+void AIController::UpdateKeepDistanceBehavior(float deltaTime) const
+{
+    keepTypeTimer -= deltaTime;
+    if (keepTypeTimer <= 0.0f)
+    {
+        // 0.4秒〜0.8秒間隔で行動パターンをランダムに選ぶ
+        keepTypeTimer = 0.4f + (rand() % 40 / 100.0f);
+
+        int roll = rand() % 100;
+        if (roll < 40)
+        {
+            currentKeepType = KeepDistType::Back;        // 40% で後退
+        }
+        else if (roll < 65)
+        {
+            currentKeepType = KeepDistType::StrafeLeft;  // 25% で左移動
+        }
+        else if (roll < 90)
+        {
+            currentKeepType = KeepDistType::StrafeRight; // 25% で右移動
+        }
+        else
+        {
+            currentKeepType = KeepDistType::Watch;       // 10% で立ち止まり
+        }
     }
 }
