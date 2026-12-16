@@ -6,7 +6,7 @@
 #include "InputValidation.h"
 #include "IController.h"
 #include "AudioManager.h"
-
+#include"Field.h"
 StateAttack::StateAttack(int attackIndex, bool isParryAttempt)
 {
     comboStep = attackIndex;
@@ -64,7 +64,17 @@ void StateAttack::Update(Character& character, const GameContext& context)
     {
         VECTOR pos = character.GetPos();
         float angle = character.GetAngle();
-
+		//オブジェクトとの衝突判定を行い、壁にぶつかる場合は移動を制限する
+		if (context.field)
+		{
+			VECTOR nextPos = VAdd(pos, VScale(VGet(-sinf(angle), 0.0f, -cosf(angle)), stepForwardSpeed));
+			VECTOR collidedPos = context.field->WallCollision(pos, VScale(VGet(-sinf(angle), 0.0f, -cosf(angle)), stepForwardSpeed));
+			if (VSize(VSub(nextPos, collidedPos)) > 0.001f)
+			{
+				// 壁にぶつかる場合は移動を制限する
+				stepForwardSpeed = 0.0f;
+			}
+		}
         // キャラクターの向いている方向へ移動
         pos.x += -sinf(angle) * stepForwardSpeed;
         pos.z += -cosf(angle) * stepForwardSpeed;

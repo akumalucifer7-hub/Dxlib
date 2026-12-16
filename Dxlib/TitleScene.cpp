@@ -98,7 +98,7 @@ void TitleScene::Update(const InputValidation& input, float deltaTime, int scree
     {
         if (selectedIndex == 0)
         {
-            fader.StartTransition(ModeState::GameMode, 0.5f);
+            fader.StartTransition(ModeState::StageSelectMode, 0.45f);
         }
         else if (selectedIndex == 1)
         {
@@ -129,7 +129,7 @@ void TitleScene::Draw(int screenWidth, int screenHeight, GameScene& gameScene) c
     SetDrawBlendMode(DX_BLENDMODE_NOBLEND, 0);
 
     // --- 2. タイトルロゴ描画 ---
-    const char* titleText = "天上天下天下無双";
+    const char* titleText = "2026年度3D試作";
     int titleW = GetDrawStringWidthToHandle(titleText, -1, titleFontHandle);
     int titleX = (screenWidth - titleW) / 2;
     int titleY = screenHeight / 4;

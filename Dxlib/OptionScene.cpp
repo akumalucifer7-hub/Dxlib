@@ -156,7 +156,7 @@ void OptionScene::Draw(int screenWidth, int screenHeight, GameScene& gameScene, 
     }
 
     int panelW = CalcOptionPanelWidth(screenWidth);
-    int rowH = 56;]
+    int rowH = 56;
 
     int startX = (screenWidth - panelW) / 2;
     int startY = screenHeight / 2 - 60;

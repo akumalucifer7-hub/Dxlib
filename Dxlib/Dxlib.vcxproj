@@ -147,6 +147,7 @@
     <ClCompile Include="Pathfinder.cpp" />
     <ClCompile Include="Player.cpp" />
     <ClCompile Include="PlayerController.cpp" />
+    <ClCompile Include="StageSelectScene.cpp" />
     <ClCompile Include="StateAttack.cpp" />
     <ClCompile Include="StateDamage.cpp" />
     <ClCompile Include="StateDead.cpp" />
@@ -191,6 +192,7 @@
     <ClInclude Include="Player.h" />
     <ClInclude Include="PlayerController.h" />
     <ClInclude Include="StageConfig.h" />
+    <ClInclude Include="StageSelectScene.h" />
     <ClInclude Include="StateAttack.h" />
     <ClInclude Include="StateDamage.h" />
     <ClInclude Include="StateDead.h" />

@@ -228,42 +228,15 @@ void GameScene::DrawGame()
         SetUseShadowMap(0, -1);
     }
 
-    char posText[128];
-    sprintf_s(posText, "Œ»Ý‚ÌˆÊ’u [ X:%.2f  Y:%.2f  Z:%.2f ]", player.GetPos().x, player.GetPos().y, player.GetPos().z);
-
-    int textWidth = GetDrawStringWidth(posText, (int)strlen(posText));
-    int drawX = (1980 - textWidth) / 2;
-    int drawY = 20;
+  
 
     bool isBossBattle = (context.GetBossEnemy() != nullptr);
     gameUI.Draw(context, isBossBattle);
 
-    DrawString(drawX, drawY, posText, GetColor(255, 0, 0));
 
     // ‚¢‚¸‚ê‚©‚Ì“G‚ª”í’e’†‚È‚ç Hit! •\Ž¦
     bool anyEnemyHit = false;
-    for (const auto& enemy : enemies)
-    {
-        if (enemy && enemy->GetIsHit())
-        {
-            anyEnemyHit = true;
-            break;
-        }
-    }
-
-    if (anyEnemyHit)
-    {
-        DrawString(260, 500, "Hit!", GetColor(255, 0, 0));
-    }
-    else
-    {
-        DrawString(260, 500, "Not Hit!", GetColor(0, 255, 0));
-    }
-
-    if (player.GetIsHit())
-    {
-        DrawString(260, 550, "Villain Hit!", GetColor(255, 0, 0));
-    }
+   
 
     if (isDebugDrawMode)
     {

@@ -9,7 +9,7 @@
 #include "GameOverScene.h"
 #include "FadeManager.h"
 #include "StageConfig.h"
-
+#include"StageSelectScene.h"
 #pragma warning(disable: C4819)
 using namespace DxLib;
 
@@ -51,7 +51,9 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     OptionScene optionScene;
     GameOverScene gameOverScene;
     FadeManager fader;
+    StageSelectScene stageSelectScene;
 
+    bool stageChanged = false;
     ModeState modeState = ModeState::TitleMode;
     StageID currentStage = StageID::NormalStage;
     bool unlockedExtraStage = false;
@@ -103,6 +105,17 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             optionScene.Update(input, context.deltaTime, screenWidth, screenHeight,
                 fader, titleScene, selectMode, showFps, isGraphicChanged);
             optionScene.Draw(screenWidth, screenHeight, gameScene, titleScene, selectMode, showFps);
+            break;
+        case ModeState::StageSelectMode:
+            stageSelectScene.Update(input, context.deltaTime, screenWidth, screenHeight,
+                fader, titleScene, currentStage, stageChanged);
+            if (stageChanged)
+            {
+                needGameReinit = true;
+                stageChanged = false;
+            }
+            stageSelectScene.Draw(screenWidth, screenHeight, gameScene, titleScene,
+                currentStage, unlockedExtraStage);
             break;
 
         case ModeState::GameMode:
@@ -168,6 +181,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
                     needGameReinit = false;
                 }
                 titleScene.Init();
+            }
+            else if (modeState == ModeState::StageSelectMode)
+            {
+                stageSelectScene.Init(currentStage, unlockedExtraStage);
             }
             else if (modeState == ModeState::OptionMode)
             {
