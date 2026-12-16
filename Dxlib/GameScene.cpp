@@ -13,17 +13,21 @@ void GameScene::InitGame(int selectMode, int SCREENWIDTH, int SCREENHEIGHT)
 		break;
 	}
 
-	// 選択されたモードに応じて初期化を切り替える
+	// 既存のシャドウマップがあれば破棄してから再作成
+	if (ShadowMapHandle != -1)
+	{
+		DeleteShadowMap(ShadowMapHandle);
+		ShadowMapHandle = -1;
+	}
+
 	if (SetHighMode)
 	{
 		SetFullSceneAntiAliasingMode(8, 8);
-		// シャドウマップの作成
 		ShadowMapHandle = MakeShadowMap(2048, 2048);
 		SetShadowMapDrawArea(ShadowMapHandle, VGet(-200.0f, -200.0f, -200.0f), VGet(200.0f, 200.0f, 200.0f));
 	}
 	else
 	{
-		// 低負荷時はアンチエイリアスの数値を下げる
 		SetFullSceneAntiAliasingMode(4, 4);
 	}
 	 context = CreateContext();
@@ -75,9 +79,8 @@ void GameScene::UpdateGame(InputValidation& input, int SCREENWIDTH, int SCREENHE
 	{
 		isDebugDrawMode = true;
 	}
-	if (player.GetHP() <= 0.0f||villain.GetHP() <= 0.0f)
+	if (player.GetIsDeadMotionFinished() || villain.GetIsDeadMotionFinished())
 	{
-		// プレイヤーのHPが0以下になった場合の処理
 		isGameOver = true;
 	}
 	// メインの Update ループ内
@@ -151,6 +154,11 @@ void GameScene::DrawGame()
 		// 画面上にデバッグテキストを表示
 		DrawString(10, 10, "[Debug Mode] Hitbox Visualizer Active (F1 to Toggle)", GetColor(255, 255, 255));
 	}
+}
+
+void GameScene::DrawFieldOnly()
+{
+	field.Draw();
 }
 
 GameContext GameScene::CreateContext()

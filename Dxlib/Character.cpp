@@ -1,6 +1,7 @@
 #include "Character.h"
 #include "ICharacterState.h"
 #include "StateDamage.h"
+#include "StateDead.h"
 #include "GameContext.h"
 #include "Field.h"
 #include"Player.h"
@@ -55,7 +56,12 @@ void Character::Init(const GameContext& context)
 void Character::Update(const GameContext& context)
 {
 
-
+    if (HP <= 0.0f && !isDead)
+    {
+        HP = 0.0f;
+        isDead = true;
+        ChangeState(std::make_unique<StateDead>(), context);
+    }
     if (currentState)
     {
         currentState->Update(*this, context);

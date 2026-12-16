@@ -16,7 +16,7 @@ public:
     Character();
     enum class CharacterStateID
     {
-        Idle, Run, Jump, Fall, Attack1, Attack2, Attack3, Attack4, Evade, Damage1, Parry, GunAttack, MAX
+        Idle, Run, Jump, Fall, Attack1, Attack2, Attack3, Attack4, Evade, Damage1, Parry, GunAttack,Death, SpecialAttack, MAX
     };
 
     virtual ~Character();
@@ -84,11 +84,17 @@ public:
     void SetAnimation(int animID, bool isLoop) { currentAnimID = animID; isAnimLoop = isLoop; }
     int GetCurrentAnimID() const { return currentAnimID; }
 	const IController* GetController() const { return controller.get(); }
+
+    //死亡関係のアクセサ
+    bool GetIsDead() const { return isDead; }
+    bool GetIsDeadMotionFinished() const { return isDeadMotionFinished; }
+    void SetIsDeadMotionFinished(bool finished) { isDeadMotionFinished = finished; }
 protected:
     void UpdatePhysics(const GameContext& context);
     void UpdateTransform();
 
-
+    bool isDead = false;
+    bool isDeadMotionFinished = false;
 
     CharacterStateID currentStateID = CharacterStateID::Idle;
     std::unique_ptr<ICharacterState> currentState;

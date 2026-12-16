@@ -30,4 +30,8 @@ private:
     const unsigned int COLOR_BOSS_HP = GetColor(220, 20, 60);   // クリムゾンレッド
     const unsigned int COLOR_MOB_HP = GetColor(255, 140, 0);   // ダークオレンジ
     const unsigned int COLOR_BG_PANEL = GetColor(20, 20, 20);
+
+	//フォントハンドル
+	int headerFontHandle = -1;
+	int itemFontHandle = -1;
 };

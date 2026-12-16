@@ -7,6 +7,8 @@
 void GameUI::Init()
 {
     // 初期化処理（必要に応じてフォントハンドルの生成など）
+    headerFontHandle = CreateFontToHandle("fonts/header.ttf", 32, 0);
+    itemFontHandle = CreateFontToHandle("fonts/item.ttf", 24, 0);
 }
 
 void GameUI::Draw(const GameContext& context, bool isBossBattle)

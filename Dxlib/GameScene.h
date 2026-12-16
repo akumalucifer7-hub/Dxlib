@@ -21,11 +21,13 @@ public:
 	void DrawGame();
 	bool GetIsGameOver() const { return isGameOver; }
 
+	void DrawFieldOnly() ;
 private:
 	std::vector<GameObject*> gameObjects;
 	GameContext CreateContext();
 	GameContext context;
 	int StartTime;
+	int ShadowMapHandle = -1;
 	bool SetHighMode = false;
 	Camera camera;
 	Player player;
@@ -34,7 +36,6 @@ private:
 	GameUI gameUI;
 	InputValidation inputValidation;
 	Animator animator;
-	int ShadowMapHandle;
 	VECTOR lightDir;
 	bool isDebugDrawMode;
 	bool isGameOver = false;

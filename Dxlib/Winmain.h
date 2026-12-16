@@ -8,6 +8,7 @@
 enum class ModeState
 {
     TitleMode,
+    OptionMode,
     GameMode,
     GameOverMode,
     ExitMode

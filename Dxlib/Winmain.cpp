@@ -1,12 +1,13 @@
 #include "Winmain.h"
-#include "Winmain.h"
 #include "GameContext.h"
 #include <algorithm>
 #include <windows.h>
 #include "AudioManager.h"
 #include "EffectManager.h"
 #include "TitleScene.h"
+#include "OptionScene.h"
 #include "GameOverScene.h"
+#include "FadeManager.h"
 
 #pragma warning(disable: C4819)
 using namespace DxLib;
@@ -46,24 +47,29 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     // 3. ゲーム管理変数 & シーン初期化
     GameScene gameScene;
     TitleScene titleScene;
+    OptionScene optionScene;
     GameOverScene gameOverScene;
+    FadeManager fader;
 
     ModeState modeState = ModeState::TitleMode;
     InputValidation& input = InputValidation::Instance();
     GameContext context;
     context.input = &input;
 
-    // ★ 重要：元の設計通り、重いロード処理(InitGame)はメインループに入る前に終わらせておく
+    bool showFps = true;
+    bool isGraphicChanged = false;
+    bool needGameReinit = false; // ゲームオーバー後のリトライ時などに true
+
+    // 起動時に重いモデル読み込みを完了させておく
     gameScene.InitGame(selectMode, screenWidth, screenHeight);
     titleScene.Init();
 
     AudioManager::Instance().Load("Run", "Assets/Sounds/Run.mp3");
     AudioManager::Instance().Load("Hit", "Assets/Sounds/Hit.mp3");
     AudioManager::Instance().Load("Parry", "Assets/Sounds/Parry.mp3");
-	AudioManager::Instance().Load("Attack", "Assets/Sounds/Attack.mp3");
-	AudioManager::Instance().Load("GunShot", "Assets/Sounds/GunShot.mp3");
+    AudioManager::Instance().Load("Attack", "Assets/Sounds/Attack.mp3");
+    AudioManager::Instance().Load("GunShot", "Assets/Sounds/GunShot.mp3");
 
-    // 時間計測の開始
     LONGLONG prevTime = GetNowHiPerformanceCount();
 
     // 4. メインゲームループ
@@ -81,70 +87,88 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
         // --- 入力更新 ---
         input.ValidateInputUpdate();
 
-        // --- シーン・ゲーム状態の更新 & 描画 ---
+        // --- 各シーンの更新 & 描画 ---
         switch (modeState)
         {
         case ModeState::TitleMode:
-            modeState = titleScene.Update(input);
-            titleScene.Draw(screenWidth, screenHeight);
+            titleScene.Update(input, context.deltaTime, screenWidth, screenHeight, fader);
+            titleScene.Draw(screenWidth, screenHeight, gameScene);
+            break;
 
-            // ★ タイトルからゲーム開始へ切り替わった瞬間の処理
-            if (modeState == ModeState::GameMode)
-            {
-                // カーソルを中央に戻し、その「移動した」という入力情報を即座に空読みして捨てる（カメラ暴発防止）
-                SetMousePoint(screenWidth / 2, screenHeight / 2);
-                input.ValidateInputUpdate();
-
-                // 次のフレームで巨大なdeltaTimeが発生して床抜けするのを防ぐため、現在時刻を再取得
-                prevTime = GetNowHiPerformanceCount();
-            }
+        case ModeState::OptionMode:
+            optionScene.Update(input, context.deltaTime, screenWidth, screenHeight,
+                fader, titleScene, selectMode, showFps, isGraphicChanged);
+            optionScene.Draw(screenWidth, screenHeight, gameScene, titleScene, selectMode, showFps);
             break;
 
         case ModeState::GameMode:
             if (gameScene.GetIsGameOver())
             {
-                modeState = ModeState::GameOverMode;
-                gameOverScene.Init();
+                // ゲームオーバー時もフェードアウトで遷移
+                fader.StartTransition(ModeState::GameOverMode, 0.6f);
             }
-            else
+            else if (!fader.IsFading())
             {
                 gameScene.UpdateGame(input, screenWidth, screenHeight);
                 EffectManager::Instance().Update();
-                gameScene.DrawGame();
             }
+            gameScene.DrawGame();
             break;
 
         case ModeState::GameOverMode:
+            gameOverScene.Update(input, screenWidth, screenHeight, fader);
+            gameOverScene.Draw(screenWidth, screenHeight, gameScene);
+            break;
+
+        default:
+            break;
+        }
+
+        // --- フェード更新と「暗転完了フレーム」での実際のシーン切り替え ---
+        ModeState nextTargetMode;
+        if (fader.Update(context.deltaTime, nextTargetMode))
         {
-            ModeState nextMode = gameOverScene.Update(input);
-            gameOverScene.Draw(screenWidth, screenHeight);
+            modeState = nextTargetMode;
 
-            // リトライを選択した場合
-            if (nextMode == ModeState::GameMode)
+            if (modeState == ModeState::TitleMode)
             {
-                // リトライ時は再初期化が必要
-                gameScene.InitGame(selectMode, screenWidth, screenHeight);
-                modeState = ModeState::GameMode;
+                titleScene.Init();
+            }
+            else if (modeState == ModeState::OptionMode)
+            {
+                optionScene.Init(selectMode, showFps);
+            }
+            else if (modeState == ModeState::GameOverMode)
+            {
+                needGameReinit = true; // 次回ゲーム開始時に再初期化が必要
+                gameOverScene.Init();
+            }
+            else if (modeState == ModeState::GameMode)
+            {
+                // リトライ時、またはオプションで画質を変更した場合は再初期化
+                if (needGameReinit || isGraphicChanged)
+                {
+                    gameScene.InitGame(selectMode, screenWidth, screenHeight);
+                    needGameReinit = false;
+                    isGraphicChanged = false;
+                }
 
-                // 初期化ラグによるカメラ暴発と床抜けを防ぐリセット処理
+                // 戦闘シーン移行直後のカメラ暴発と床抜けを防ぐリセット処理
+                SetMouseDispFlag(FALSE);
                 SetMousePoint(screenWidth / 2, screenHeight / 2);
                 input.ValidateInputUpdate();
                 prevTime = GetNowHiPerformanceCount();
             }
-            else if (nextMode == ModeState::TitleMode)
-            {
-                titleScene.Init();
-                modeState = ModeState::TitleMode;
-            }
-            else if (nextMode == ModeState::ExitMode)
-            {
-                modeState = ModeState::ExitMode;
-            }
-            break;
-        }
         }
 
-        DrawFormatString(10, 10, GetColor(255, 255, 255), "FPS: %.2f", GetFPS());
+        // 最前面にフェード用の黒幕を描画
+        fader.Draw(screenWidth, screenHeight);
+
+        if (showFps)
+        {
+            DrawFormatString(10, 10, GetColor(255, 255, 255), "FPS: %.2f", GetFPS());
+        }
+
         ScreenFlip();
     }
 

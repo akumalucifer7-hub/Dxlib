@@ -1,17 +1,21 @@
 #pragma once
 #include "Winmain.h"
-
+#include"GameScene.h"
 class InputValidation;
+class FadeManager;
 
 class GameOverScene
 {
 public:
     GameOverScene() = default;
+    ~GameOverScene();
 
     void Init();
-    ModeState Update(const InputValidation& input);
-    void Draw(int screenWidth, int screenHeight) const;
+    void Update(const InputValidation& input, int screenWidth, int screenHeight, FadeManager& fader);
+    void Draw(int screenWidth, int screenHeight,  GameScene& gameScene) const;
 
 private:
-    int selectedIndex = 0; // 0: リトライ(GameMode), 1: タイトルに戻る(TitleMode)
+    int selectedIndex = 0; // 0: RETRY (GameMode), 1: TITLE (TitleMode)
+    int titleFontHandle = -1;
+    int menuFontHandle = -1;
 };
