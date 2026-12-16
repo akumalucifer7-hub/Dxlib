@@ -4,7 +4,19 @@
 #include "GameScene.h"
 #include "TitleScene.h"
 #include "DxLib.h"
+#include <algorithm>
 #include <cmath>
+
+namespace
+{
+    int CalcOptionPanelWidth(int screenWidth)
+    {
+        int target = static_cast<int>(screenWidth * 0.52f);
+        target = (std::max)(target, 640);
+        target = (std::min)(target, screenWidth - 120);
+        return target;
+    }
+}
 
 OptionScene::~OptionScene()
 {
@@ -20,7 +32,10 @@ void OptionScene::Init(int currentSelectMode, bool currentShowFps)
     if (headerFontHandle == -1)
     {
         headerFontHandle = CreateFontToHandle("Meiryo UI", 48, 5, DX_FONTTYPE_ANTIALIASING_EDGE_8X8);
-        itemFontHandle = CreateFontToHandle("Meiryo UI", 26, 4, DX_FONTTYPE_ANTIALIASING_EDGE_4X4);
+    }
+    if (itemFontHandle == -1)
+    {
+        itemFontHandle = CreateFontToHandle("Meiryo UI", 24, 4, DX_FONTTYPE_ANTIALIASING_EDGE_4X4);
     }
 }
 
@@ -33,11 +48,11 @@ void OptionScene::Update(const InputValidation& input, float deltaTime, int scre
     if (fader.IsFading()) return;
 
     const int itemCount = 3;
-    int panelW = 540;
-    int rowH = 54;
+    int panelW = CalcOptionPanelWidth(screenWidth);
+    int rowH = 56;
     int startX = (screenWidth - panelW) / 2;
     int startY = screenHeight / 2 - 60;
-    int spacing = 72;
+    int spacing = 74;
 
     // マウスホバー判定
     int mouseX = 0, mouseY = 0;
@@ -128,14 +143,24 @@ void OptionScene::Draw(int screenWidth, int screenHeight, GameScene& gameScene, 
 
     // 見出し
     const char* header = "OPTION";
-    int headerW = GetDrawStringWidthToHandle(header, -1, headerFontHandle);
-    DrawStringToHandle((screenWidth - headerW) / 2, screenHeight / 4, header, GetColor(245, 245, 250), headerFontHandle);
+    int headerW = (headerFontHandle != -1)
+        ? GetDrawStringWidthToHandle(header, -1, headerFontHandle)
+        : GetDrawStringWidth(header, -1);
+    if (headerFontHandle != -1)
+    {
+        DrawStringToHandle((screenWidth - headerW) / 2, screenHeight / 4, header, GetColor(245, 245, 250), headerFontHandle);
+    }
+    else
+    {
+        DrawString((screenWidth - headerW) / 2, screenHeight / 4, header, GetColor(245, 245, 250));
+    }
 
-    int panelW = 540;
-    int rowH = 54;
+    int panelW = CalcOptionPanelWidth(screenWidth);
+    int rowH = 56;]
+
     int startX = (screenWidth - panelW) / 2;
     int startY = screenHeight / 2 - 60;
-    int spacing = 72;
+    int spacing = 74;
 
     const char* itemNames[3] = {
         "GRAPHICS QUALITY",
@@ -164,18 +189,43 @@ void OptionScene::Draw(int screenWidth, int screenHeight, GameScene& gameScene, 
         DrawBox(x1, y1, x2, y2, isSelected ? GetColor(255, 215, 80) : GetColor(110, 115, 125), FALSE);
 
         unsigned int textColor = isSelected ? GetColor(255, 225, 110) : GetColor(215, 220, 225);
-        int textY = y1 + (rowH - 26) / 2;
+        int fontSize = (itemFontHandle != -1) ? 24 : GetFontSize();
+        int textY = y1 + (rowH - fontSize) / 2;
 
         if (i < 2)
         {
-            DrawStringToHandle(x1 + 24, textY, itemNames[i], textColor, itemFontHandle);
-            int valW = GetDrawStringWidthToHandle(itemValues[i], -1, itemFontHandle);
-            DrawStringToHandle(x2 - valW - 24, textY, itemValues[i], textColor, itemFontHandle);
+            int valW = (itemFontHandle != -1)
+                ? GetDrawStringWidthToHandle(itemValues[i], -1, itemFontHandle)
+                : GetDrawStringWidth(itemValues[i], -1);
+            int labelX = x1 + 24;
+            int valX = x2 - valW - 24;
+
+            if (itemFontHandle != -1)
+            {
+                DrawStringToHandle(labelX, textY, itemNames[i], textColor, itemFontHandle);
+                DrawStringToHandle(valX, textY, itemValues[i], textColor, itemFontHandle);
+            }
+            else
+            {
+                DrawString(labelX, textY, itemNames[i], textColor);
+                DrawString(valX, textY, itemValues[i], textColor);
+            }
         }
         else
         {
-            int labelW = GetDrawStringWidthToHandle(itemNames[i], -1, itemFontHandle);
-            DrawStringToHandle(x1 + (panelW - labelW) / 2, textY, itemNames[i], textColor, itemFontHandle);
+            int labelW = (itemFontHandle != -1)
+                ? GetDrawStringWidthToHandle(itemNames[i], -1, itemFontHandle)
+                : GetDrawStringWidth(itemNames[i], -1);
+            int labelX = x1 + (panelW - labelW) / 2;
+
+            if (itemFontHandle != -1)
+            {
+                DrawStringToHandle(labelX, textY, itemNames[i], textColor, itemFontHandle);
+            }
+            else
+            {
+                DrawString(labelX, textY, itemNames[i], textColor);
+            }
         }
     }
 }

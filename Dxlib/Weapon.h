@@ -37,8 +37,8 @@ class Weapon
         }
 	private:
 
-		int weaponModel1;
-		VECTOR WEAPON01pos;
+        int weaponModel1 = -1;
+        VECTOR WEAPON01pos;
 		int handBoneIndex;
 		int MuzzleBoneIndex;
 		int shapeIndex;

@@ -12,7 +12,7 @@ void StateJump::OnEnter(Character& character, const GameContext& context)
 	character.SetVelocityY(9.0f);
 	character.SetIsGround(false);
 	VECTOR currentPos = character.GetPos();
-	currentPos.y += 1.5f;
+	currentPos.y += 1.0f;
 	character.SetPos(currentPos);
 }
 

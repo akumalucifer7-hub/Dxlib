@@ -4,12 +4,9 @@
 #include "StateDead.h"
 #include "GameContext.h"
 #include "Field.h"
-#include"Player.h"
-#include"Villain.h"
-Character::Character() = default;
-Character::~Character() = default; // ここでデフォルトデストラクタを生成[cite: 17]
 
-// --- 当たり判定関数の共通実装 ---
+Character::Character() = default;
+Character::~Character() = default;
 
 AABB Character::GetHurtboxAABB() const
 {
@@ -28,40 +25,39 @@ void Character::DrawDebug()
 
 void Character::OnTakeDamage(const GameContext& context)
 {
-    if (!isInvincible )
+    if (!isInvincible && !isDead)
     {
         ChangeState(std::make_unique<StateDamage>(), context);
     }
 }
-// --- 攻撃関連の共通実装 ---
+
 Character::CharacterStateID Character::GetAttackAnimID(int comboStep) const
 {
     switch (comboStep)
     {
     case 1: return CharacterStateID::Attack1;
     case 2: return CharacterStateID::Attack2;
-
+    case 3: return CharacterStateID::Attack3;
+    case 4: return CharacterStateID::Attack4;
     default: return CharacterStateID::Attack1;
     }
 }
-// --- その他の共通更新処理 ---
 
 void Character::Init(const GameContext& context)
 {
-	// キャラクターの初期化処理
-	// モデルのロード、アニメーションの設定などを行う
-	SetHP(maxHP); // 初期HPを設定
-
+    ResetLifeState();
 }
+
 void Character::Update(const GameContext& context)
 {
-
+    // 体力が0以下になったら、いかなるステートからでも強制的に死亡ステートへ移行
     if (HP <= 0.0f && !isDead)
     {
         HP = 0.0f;
         isDead = true;
         ChangeState(std::make_unique<StateDead>(), context);
     }
+
     if (currentState)
     {
         currentState->Update(*this, context);
@@ -79,23 +75,24 @@ void Character::Update(const GameContext& context)
             context.deltaTime
         );
     }
-    UpdatePhysics(context);
-    // プレイヤー vs 敵の衝突・パリィ・ダメージを一括解決
-    if (context.player && context.villain)
-    {
-        CharacterCollision::ResolveCharacterCollisions(*context.player, *context.villain, context);
-    }
 
+    UpdatePhysics(context);
 }
 
 void Character::ChangeState(std::unique_ptr<ICharacterState> newState, const GameContext& context)
 {
+    // すでに死亡ステートに入っている場合は他のステートへ上書きさせない
+    if (isDead && currentStateID == CharacterStateID::Death)
+    {
+        return;
+    }
+
     if (currentState)
     {
         currentState->OnExit(*this, context);
     }
 
-    currentState = std::move(newState); 
+    currentState = std::move(newState);
 
     if (currentState)
     {
@@ -144,7 +141,6 @@ void Character::FrameRotate()
 
 void Character::AttatchItems()
 {
-    // アイテムの装備ロジック
 }
 
 void Character::Draw()

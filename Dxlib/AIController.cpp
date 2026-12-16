@@ -1,7 +1,7 @@
 #include "AIController.h"
 #include "Character.h"
 #include "Player.h"
-#include "Field.h" // ★追加
+#include "Field.h"
 #include "GameContext.h"
 #include <cmath>
 #include <cstdlib>
@@ -10,17 +10,19 @@ AIController::AIController()
 {
     currentMode = AIMode::Idle;
     stateTimer = 0.0f;
-    attackCooldown = 0.0f;
     keepTypeTimer = 0.0f;
     currentKeepType = KeepDistType::Back;
     currentWaypointIndex = 0;
-    pathUpdateTimer = 0.0f;
+
+    // 複数敵の同時攻撃・同フレームA*探索を分散させるための初期ランダム遅延
+    attackCooldown = (rand() % 120) / 100.0f;
+    pathUpdateTimer = (rand() % 30) / 100.0f;
 }
 
 CommandState AIController::GetCommand(const Character& owner, const GameContext& context) const
 {
     CommandState cmd;
-    if (!context.player) return cmd;
+    if (!context.player || owner.GetIsDead()) return cmd;
 
     float deltaTime = context.deltaTime;
 
@@ -28,7 +30,6 @@ CommandState AIController::GetCommand(const Character& owner, const GameContext&
     if (attackCooldown > 0.0f) attackCooldown -= deltaTime;
     if (pathUpdateTimer > 0.0f) pathUpdateTimer -= deltaTime;
 
-    // プレイヤーとの相対位置計算
     VECTOR myPos = owner.GetPos();
     VECTOR playerPos = context.player->GetPos();
     VECTOR toPlayer = VSub(playerPos, myPos);
@@ -37,7 +38,6 @@ CommandState AIController::GetCommand(const Character& owner, const GameContext&
 
     UpdateAIMode(owner, context, distToPlayer);
 
-    // モードごとのコマンド生成
     switch (currentMode)
     {
     case AIMode::Approach:
@@ -46,7 +46,6 @@ CommandState AIController::GetCommand(const Character& owner, const GameContext&
 
         if (context.field)
         {
-            // 0.3秒ごとにA*で最新経路を再計算（負荷軽減しつつプレイヤーの移動に追従）
             if (pathUpdateTimer <= 0.0f || currentPath.empty())
             {
                 currentPath = context.field->FindPath(myPos, playerPos);
@@ -54,7 +53,6 @@ CommandState AIController::GetCommand(const Character& owner, const GameContext&
                 pathUpdateTimer = 0.3f;
             }
 
-            // 現在のウェイポイントに十分近づいたら次のウェイポイントへ進める
             while (currentWaypointIndex < static_cast<int>(currentPath.size()))
             {
                 VECTOR toWp = VSub(currentPath[currentWaypointIndex], myPos);
@@ -83,7 +81,6 @@ CommandState AIController::GetCommand(const Character& owner, const GameContext&
             cmd.moveX = dir.x;
             cmd.moveY = dir.z;
 
-            // 移動中は進行方向（柱を回り込む方向）へ向く
             float moveAngle = atan2f(dir.x, dir.z) + DX_PI_F;
             const_cast<Character&>(owner).SetAngle(moveAngle);
         }
@@ -92,7 +89,6 @@ CommandState AIController::GetCommand(const Character& owner, const GameContext&
 
     case AIMode::Attack:
     {
-        // 攻撃時はプレイヤーの方向へ向き直す
         if (distToPlayer > 0.001f)
         {
             float targetAngle = atan2f(toPlayer.x, toPlayer.z) + DX_PI_F;
@@ -104,7 +100,6 @@ CommandState AIController::GetCommand(const Character& owner, const GameContext&
 
     case AIMode::KeepDistance:
     {
-        // 牽制中は常にプレイヤーを見据える
         if (distToPlayer > 0.001f)
         {
             float targetAngle = atan2f(toPlayer.x, toPlayer.z) + DX_PI_F;
@@ -148,7 +143,6 @@ CommandState AIController::GetCommand(const Character& owner, const GameContext&
     case AIMode::CoolingDown:
     case AIMode::Idle:
     default:
-        // 待機中もプレイヤーの方向を向く
         if (distToPlayer > 0.001f)
         {
             float targetAngle = atan2f(toPlayer.x, toPlayer.z) + DX_PI_F;
@@ -160,18 +154,15 @@ CommandState AIController::GetCommand(const Character& owner, const GameContext&
     return cmd;
 }
 
-// ※ UpdateKeepDistanceBehavior と UpdateAIMode は既存のコードのまま変更不要です
 void AIController::UpdateAIMode(const Character& owner, const GameContext& context, float distToPlayer) const
 {
     Character::CharacterStateID currentState = owner.GetCurrentStateID();
 
-    // 攻撃動作中（Attack1 〜 Attack4）のコンボ判断
     if (currentState == Character::CharacterStateID::Attack1 ||
         currentState == Character::CharacterStateID::Attack2 ||
         currentState == Character::CharacterStateID::Attack3 ||
         currentState == Character::CharacterStateID::Attack4)
     {
-        // ★ 1. キャラクター固有の最大コンボ数（Villainなら2段など）に達している場合はコンボを終了
         if (owner.GetComboStep() >= owner.GetMaxComboSteps())
         {
             currentMode = AIMode::CoolingDown;
@@ -179,13 +170,11 @@ void AIController::UpdateAIMode(const Character& owner, const GameContext& conte
         }
 
         float normTime = owner.GetAnimNormalizedTime();
-
-        // ★ 2. アニメーション後半（0.2f 〜 0.9f）まで攻撃入力を維持し、確実に次段を予約させる
         if (normTime >= 0.2f && normTime <= 0.9f)
         {
             if (distToPlayer <= attackRange + 8.0f)
             {
-                currentMode = AIMode::Attack; // cmd.isAttack = true を維持
+                currentMode = AIMode::Attack;
                 return;
             }
         }
@@ -194,15 +183,14 @@ void AIController::UpdateAIMode(const Character& owner, const GameContext& conte
         return;
     }
 
-    // 被弾・落下中
     if (currentState == Character::CharacterStateID::Damage1 ||
-        currentState == Character::CharacterStateID::Fall)
+        currentState == Character::CharacterStateID::Fall ||
+        currentState == Character::CharacterStateID::Death)
     {
         currentMode = AIMode::Idle;
         return;
     }
 
-    // クールダウン中（攻撃と攻撃の間の間合い調整）
     if (attackCooldown > 0.0f)
     {
         if (distToPlayer < keepDistMin + 4.0f)
@@ -216,11 +204,9 @@ void AIController::UpdateAIMode(const Character& owner, const GameContext& conte
         return;
     }
 
-    // 通常時の攻撃始動判定
     if (distToPlayer <= attackRange)
     {
         currentMode = AIMode::Attack;
-        // 1コンボ出し切った後のクールダウン時間（1.0〜1.8秒）
         attackCooldown = 1.0f + (rand() % 80 / 100.0f);
     }
     else if (distToPlayer <= detectionRange)
@@ -238,25 +224,24 @@ void AIController::UpdateKeepDistanceBehavior(float deltaTime) const
     keepTypeTimer -= deltaTime;
     if (keepTypeTimer <= 0.0f)
     {
-        // 0.4秒〜0.8秒間隔で行動パターンをランダムに選ぶ
         keepTypeTimer = 0.4f + (rand() % 40 / 100.0f);
 
         int roll = rand() % 100;
         if (roll < 40)
         {
-            currentKeepType = KeepDistType::Back;        // 40% で後退
+            currentKeepType = KeepDistType::Back;
         }
         else if (roll < 65)
         {
-            currentKeepType = KeepDistType::StrafeLeft;  // 25% で左移動
+            currentKeepType = KeepDistType::StrafeLeft;
         }
         else if (roll < 90)
         {
-            currentKeepType = KeepDistType::StrafeRight; // 25% で右移動
+            currentKeepType = KeepDistType::StrafeRight;
         }
         else
         {
-            currentKeepType = KeepDistType::Watch;       // 10% で立ち止まり
+            currentKeepType = KeepDistType::Watch;
         }
     }
 }

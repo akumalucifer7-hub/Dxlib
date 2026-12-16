@@ -139,6 +139,7 @@
     <ClCompile Include="EffectManager.cpp" />
     <ClCompile Include="FadeManager.cpp" />
     <ClCompile Include="Field.cpp" />
+    <ClCompile Include="GameContext.cpp" />
     <ClCompile Include="GameOverScene.cpp" />
     <ClCompile Include="GameScene.cpp" />
     <ClCompile Include="InputValidation.cpp" />
@@ -189,6 +190,7 @@
     <ClInclude Include="Pathfinder.h" />
     <ClInclude Include="Player.h" />
     <ClInclude Include="PlayerController.h" />
+    <ClInclude Include="StageConfig.h" />
     <ClInclude Include="StateAttack.h" />
     <ClInclude Include="StateDamage.h" />
     <ClInclude Include="StateDead.h" />

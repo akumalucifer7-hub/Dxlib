@@ -64,11 +64,7 @@ void Weapon::DrawWeapon()
 	{
 		MV1DrawModel(weaponModel1);
 	}
-	else
-	{
-		// 読み込みに失敗したらエラーログを出す
-		DrawString(260, 300, "Item Model Load Failed", GetColor(255, 0, 0));
-	}
+	
 }	
 
 // 銃口からの水平な発射方向を取得（プレイヤーの正面向きで補正）

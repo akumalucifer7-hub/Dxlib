@@ -9,12 +9,15 @@ class GameUI
 {
 public:
     GameUI() = default;
-    ~GameUI() = default;
+    ~GameUI();
 
     void Init();
     void Draw(const GameContext& context, bool isBossBattle = true);
 
 private:
+    void EnsureFontsLoaded();
+    void ReleaseFonts();
+
     // 各ゲージの描画補助関数
     void DrawPlayerHP(float currentHP, float maxHP, int level, int screenX, int screenY);
     void DrawBossHP(float currentHP, float maxHP, const std::string& bossName, int screenWidth, int screenHeight);
@@ -31,7 +34,7 @@ private:
     const unsigned int COLOR_MOB_HP = GetColor(255, 140, 0);   // ダークオレンジ
     const unsigned int COLOR_BG_PANEL = GetColor(20, 20, 20);
 
-	//フォントハンドル
-	int headerFontHandle = -1;
-	int itemFontHandle = -1;
+    // フォントハンドル
+    int headerFontHandle = -1;
+    int itemFontHandle = -1;
 };

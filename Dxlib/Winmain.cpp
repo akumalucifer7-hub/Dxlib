@@ -8,6 +8,7 @@
 #include "OptionScene.h"
 #include "GameOverScene.h"
 #include "FadeManager.h"
+#include "StageConfig.h"
 
 #pragma warning(disable: C4819)
 using namespace DxLib;
@@ -52,16 +53,18 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     FadeManager fader;
 
     ModeState modeState = ModeState::TitleMode;
+    StageID currentStage = StageID::NormalStage;
+    bool unlockedExtraStage = false;
     InputValidation& input = InputValidation::Instance();
     GameContext context;
     context.input = &input;
 
     bool showFps = true;
     bool isGraphicChanged = false;
-    bool needGameReinit = false; // ゲームオーバー後のリトライ時などに true
+    bool needGameReinit = false;
 
     // 起動時に重いモデル読み込みを完了させておく
-    gameScene.InitGame(selectMode, screenWidth, screenHeight);
+    gameScene.InitGame(selectMode, screenWidth, screenHeight, currentStage);
     titleScene.Init();
 
     AudioManager::Instance().Load("Run", "Assets/Sounds/Run.mp3");
@@ -69,9 +72,10 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     AudioManager::Instance().Load("Parry", "Assets/Sounds/Parry.mp3");
     AudioManager::Instance().Load("Attack", "Assets/Sounds/Attack.mp3");
     AudioManager::Instance().Load("GunShot", "Assets/Sounds/GunShot.mp3");
-
+	AudioManager::Instance().Load("TITLE", "Assets/Sounds/TITLE.mp3");
+	AudioManager::Instance().Load("GAME", "Assets/Sounds/GAME.mp3");
     LONGLONG prevTime = GetNowHiPerformanceCount();
-
+    AudioManager::Instance().Play("TITLE", DX_PLAYTYPE_LOOP, 0.5f);
     // 4. メインゲームループ
     while (ProcessMessage() == 0 && CheckHitKey(KEY_INPUT_ESCAPE) == 0 && modeState != ModeState::ExitMode)
     {
@@ -102,10 +106,30 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             break;
 
         case ModeState::GameMode:
-            if (gameScene.GetIsGameOver())
+        {
+            GameResult result = gameScene.GetGameResult();
+            if (result == GameResult::GameOver)
             {
-                // ゲームオーバー時もフェードアウトで遷移
+                // 敗北時：現在のステージを保持したままゲームオーバー画面へフェード遷移
                 fader.StartTransition(ModeState::GameOverMode, 0.6f);
+            }
+            else if (result == GameResult::StageClear && !fader.IsFading())
+            {
+                if (currentStage == StageID::NormalStage)
+                {
+                    // 通常ステージクリア：暗転後にエクストラステージへ移行
+                    currentStage = StageID::ExtraStage;
+                    needGameReinit = true;
+                    fader.StartTransition(ModeState::GameMode, 0.8f);
+                }
+                else
+                {
+                    // エクストラステージクリア：再戦時にエクストラステージへ進めるよう記録してタイトルへ
+                    unlockedExtraStage = true;
+                    currentStage = unlockedExtraStage ? StageID::ExtraStage : StageID::NormalStage;
+                    needGameReinit = true;
+                    fader.StartTransition(ModeState::TitleMode, 0.8f);
+                }
             }
             else if (!fader.IsFading())
             {
@@ -114,6 +138,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             }
             gameScene.DrawGame();
             break;
+        }
 
         case ModeState::GameOverMode:
             gameOverScene.Update(input, screenWidth, screenHeight, fader);
@@ -124,7 +149,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             break;
         }
 
-        // --- フェード更新と「暗転完了フレーム」での実際のシーン切り替え ---
+        // --- フェード暗転完了フレームでの実際のシーン切り替え ---
         ModeState nextTargetMode;
         if (fader.Update(context.deltaTime, nextTargetMode))
         {
@@ -132,6 +157,16 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
 
             if (modeState == ModeState::TitleMode)
             {
+                AudioManager::Instance().Stop("GAME");
+                AudioManager::Instance().Play("TITLE", DX_PLAYTYPE_LOOP, 0.5f);
+
+                StageID targetStage = unlockedExtraStage ? StageID::ExtraStage : StageID::NormalStage;
+                if (currentStage != targetStage || needGameReinit)
+                {
+                    currentStage = targetStage;
+                    gameScene.InitGame(selectMode, screenWidth, screenHeight, currentStage);
+                    needGameReinit = false;
+                }
                 titleScene.Init();
             }
             else if (modeState == ModeState::OptionMode)
@@ -140,20 +175,23 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             }
             else if (modeState == ModeState::GameOverMode)
             {
-                needGameReinit = true; // 次回ゲーム開始時に再初期化が必要
+                AudioManager::Instance().Stop("GAME");
+                needGameReinit = true;
                 gameOverScene.Init();
             }
             else if (modeState == ModeState::GameMode)
             {
-                // リトライ時、またはオプションで画質を変更した場合は再初期化
+                AudioManager::Instance().Stop("TITLE");
+                AudioManager::Instance().Play("GAME", DX_PLAYTYPE_LOOP, 0.5f);
+
                 if (needGameReinit || isGraphicChanged)
                 {
-                    gameScene.InitGame(selectMode, screenWidth, screenHeight);
+                    gameScene.InitGame(selectMode, screenWidth, screenHeight, currentStage);
                     needGameReinit = false;
                     isGraphicChanged = false;
                 }
 
-                // 戦闘シーン移行直後のカメラ暴発と床抜けを防ぐリセット処理
+                // カメラ暴発と床抜けを防ぐリセット処理
                 SetMouseDispFlag(FALSE);
                 SetMousePoint(screenWidth / 2, screenHeight / 2);
                 input.ValidateInputUpdate();
@@ -161,7 +199,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
             }
         }
 
-        // 最前面にフェード用の黒幕を描画
         fader.Draw(screenWidth, screenHeight);
 
         if (showFps)
