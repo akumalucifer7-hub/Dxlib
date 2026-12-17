@@ -48,7 +48,7 @@ inline StageConfig GetStageConfig(StageID id)
         return {
             StageID::ExtraStage,
             "EXTRA STAGE",
-            "Assets/3Dmodel/Field/美術館中庭/コンクリステージ.pmx",
+            "Assets/3Dmodel/Field/美術館中庭/美術館中庭.pmx",
             "Assets/3Dmodel/Field/Ruin/01_Ruin_Sky.pmx",
             {
                 // ボス1体 ＋ 護衛2体の計3体を同時配置（敵ごとに modelPath / weaponPath を変更可能）
@@ -59,11 +59,11 @@ inline StageConfig GetStageConfig(StageID id)
         };
     }
 
-    // 通常ステージ
+    // 通常ステージ 
     return {
         StageID::NormalStage,
         "STAGE 1",
-        "Assets/3Dmodel/Field/鼬処コンクリステージ_MMD/コンクリステージ.pmx",
+        "Assets/3Dmodel/Field/美術館中庭/美術館中庭.pmx",
         "Assets/3Dmodel/Field/Ruin/01_Ruin_Sky.pmx",
         {
             { EnemyType::DualBladeBoss, VGet(0.0f, 0.0f, 30.0f), 100.0f, 2, true, defaultModel, defaultWeapon }

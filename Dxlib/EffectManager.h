@@ -35,7 +35,8 @@ public:
 
 	// リソース解放と終了処理（DxLib_End() の直前に呼ぶ）
 	void Finalize();
-
+	// 再生中の全エフェクトを停止
+	void StopAll();
 private:
 	EffectManager() = default;
 	~EffectManager() = default;

@@ -100,3 +100,16 @@ void EffectManager::Finalize()
 	// Effekseerを終了する
 	Effkseer_End();
 }
+
+void EffectManager::StopAll()
+{
+	// 再生中のエフェクトハンドルをリストで管理している場合
+	for (auto& pair : effectHandles)
+	{
+		int handle = pair.second;
+		if (IsEffekseer3DEffectPlaying(handle) == 0)
+		{
+			StopEffekseer3DEffect(handle);
+		}
+	}
+}

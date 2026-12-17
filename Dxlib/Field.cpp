@@ -116,13 +116,20 @@ VECTOR Field::WallCollision(VECTOR currentPos, VECTOR moveVec)
 
 bool Field::CheckCeiling(VECTOR pos, float& ceilingY) const
 {
-    VECTOR top = VGet(pos.x, pos.y + 15.0f, pos.z);
-    VECTOR bottom = VGet(pos.x, pos.y - 5.0f, pos.z);
-    MV1_COLL_RESULT_POLY hitPoly = MV1CollCheck_Line(modelHandle, -1, top, bottom);
+    // 胴体付近から頭頂少し上（キャラの身長に合わせて調整）へ上向きに判定
+    const float headHeight = 18.0f;
+    VECTOR bottom = VGet(pos.x, pos.y + 5.0f, pos.z);
+    VECTOR top = VGet(pos.x, pos.y + headHeight, pos.z);
+
+    MV1_COLL_RESULT_POLY hitPoly = MV1CollCheck_Line(modelHandle, -1, bottom, top);
     if (hitPoly.HitFlag)
     {
-        ceilingY = hitPoly.HitPosition.y;
-        return true;
+        // 天井ポリゴンの法線が下向き（Normal.y < 0）か確認すると壁誤爆を防げる
+        if (hitPoly.Normal.y < -0.1f)
+        {
+            ceilingY = hitPoly.HitPosition.y - headHeight;
+            return true;
+        }
     }
     return false;
 }

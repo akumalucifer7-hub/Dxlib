@@ -65,6 +65,7 @@ void GameScene::InitGame(int selectMode, int SCREENWIDTH, int SCREENHEIGHT, Stag
 
     gameObjects.clear();
     enemies.clear();
+    EffectManager::Instance().StopAll();
 
     player.ResetLifeState();
     gameObjects.push_back(&player);
@@ -139,10 +140,10 @@ void GameScene::UpdateGame(InputValidation& input, int SCREENWIDTH, int SCREENHE
         isDebugDrawMode = true;
     }
 
-    // 勝敗判定（プレイヤー死亡 または 全敵の死亡モーション完了）
     if (player.GetIsDeadMotionFinished())
     {
         gameResult = GameResult::GameOver;
+        EffectManager::Instance().StopAll();
     }
     else
     {
@@ -158,6 +159,7 @@ void GameScene::UpdateGame(InputValidation& input, int SCREENWIDTH, int SCREENHE
         if (allDead)
         {
             gameResult = GameResult::StageClear;
+            EffectManager::Instance().StopAll();
         }
     }
 

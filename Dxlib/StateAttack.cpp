@@ -7,11 +7,13 @@
 #include "IController.h"
 #include "AudioManager.h"
 #include"Field.h"
+
 StateAttack::StateAttack(int attackIndex, bool isParryAttempt)
+    : comboStep(attackIndex)
+    , isNextComboRequested(false)
+    , stepForwardSpeed(0.0f)
+    , isParryAttempt(isParryAttempt)
 {
-    comboStep = attackIndex;
-    isNextComboRequested = false;
-    stepForwardSpeed = 0.0f;
     AudioManager::Instance().Play("Attack", DX_PLAYTYPE_BACK);
 }
 
@@ -64,29 +66,29 @@ void StateAttack::Update(Character& character, const GameContext& context)
     {
         VECTOR pos = character.GetPos();
         float angle = character.GetAngle();
-		//オブジェクトとの衝突判定を行い、壁にぶつかる場合は移動を制限する
-		if (context.field)
-		{
-			VECTOR nextPos = VAdd(pos, VScale(VGet(-sinf(angle), 0.0f, -cosf(angle)), stepForwardSpeed));
-			VECTOR collidedPos = context.field->WallCollision(pos, VScale(VGet(-sinf(angle), 0.0f, -cosf(angle)), stepForwardSpeed));
-			if (VSize(VSub(nextPos, collidedPos)) > 0.001f)
-			{
-				// 壁にぶつかる場合は移動を制限する
-				stepForwardSpeed = 0.0f;
-			}
-		}
-        // キャラクターの向いている方向へ移動
-        pos.x += -sinf(angle) * stepForwardSpeed;
-        pos.z += -cosf(angle) * stepForwardSpeed;
+        VECTOR forwardMove = VScale(VGet(-sinf(angle), 0.0f, -cosf(angle)), stepForwardSpeed);
 
-        // 速度を徐々に落とす（摩擦）
-        stepForwardSpeed *= 0.85f; // 
+        if (context.field)
+        {
+            VECTOR nextPos = VAdd(pos, forwardMove);
+            VECTOR collidedPos = context.field->WallCollision(pos, forwardMove);
+            if (VSquareSize(VSub(nextPos, collidedPos)) > 0.0001f)
+            {
+                stepForwardSpeed = 0.0f;
+            }
+            pos = collidedPos;
+        }
+        else
+        {
+            pos = VAdd(pos, forwardMove);
+        }
+
+        stepForwardSpeed *= 0.85f;
         if (stepForwardSpeed < 0.01f)
         {
             stepForwardSpeed = 0.0f;
         }
 
-        // 移動後の座標をセット
         character.SetPos(pos);
     }
   

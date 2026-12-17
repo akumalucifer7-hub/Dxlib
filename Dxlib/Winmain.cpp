@@ -227,8 +227,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     }
 
     // 5. èIóπèàóù
+    EffectManager::Instance().StopAll();
     EffectManager::Instance().Finalize();
     Effkseer_End();
     DxLib_End();
-    return 0;
 }
