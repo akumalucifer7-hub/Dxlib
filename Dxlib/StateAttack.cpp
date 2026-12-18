@@ -39,27 +39,30 @@ void StateAttack::OnEnter(Character& character, const GameContext& context)
             character.SetAngle(targetAngle);
         }
     }
-	//攻撃時に前方に移動するための初期速度を設定
-    if (isParryAttempt)
-    {
-        context.player->SetParryTimer(0.25f);
-    }
-    
-        // comboStep に対応するアニメーションを取得して再生
-        Character::CharacterStateID animID = character.GetAttackAnimID(comboStep);
-        character.SetAnimation(static_cast<int>(animID), false);
 
-    
-    
+    // プレイヤーがパリィ攻撃を出したときだけタイマーを設定
+    if (isParryAttempt && context.player && &character == context.player)
+    {
+        context.player->SetParryTimer(0.35f);
+    }
+
+    // comboStep に対応するアニメーションを取得して再生
+    Character::CharacterStateID animID = character.GetAttackAnimID(comboStep);
+    character.SetAnimation(static_cast<int>(animID), false);
+
     stepForwardSpeed = 2.0f;
 }
 
 void StateAttack::Update(Character& character, const GameContext& context)
 {
-    float timer = context.player->GetParryTimer();
-    if (timer > 0.0f)
+    // プレイヤー自身の StateAttack 中だけパリィタイマーを減らす
+    if (context.player && &character == context.player)
     {
-        context.player->SetParryTimer(timer - context.deltaTime);
+        float timer = context.player->GetParryTimer();
+        if (timer > 0.0f)
+        {
+            context.player->SetParryTimer(timer - context.deltaTime);
+        }
     }
 
     if (stepForwardSpeed > 0.0f)
@@ -120,5 +123,9 @@ void StateAttack::Update(Character& character, const GameContext& context)
 void StateAttack::OnExit(Character& character, const GameContext& context)
 {
     character.SetIsMeleeAttacking(false);
-	context.player->ClearParryTimer();
+    // プレイヤー自身の StateAttack を抜けるときだけタイマーをクリア
+    if (context.player && &character == context.player)
+    {
+        context.player->ClearParryTimer();
+    }
 }

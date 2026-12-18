@@ -9,6 +9,7 @@ void StateDamage::OnEnter(Character& owner, const GameContext& context)
 {
     // 1. 攻撃動作などを中断し、無敵状態を設定
     owner.SetIsMeleeAttacking(false);
+    owner.SetHasHitTarget(false);
     owner.SetIsInvincible(true);
 
     // 2. 被弾アニメーションを単発再生

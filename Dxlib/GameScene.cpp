@@ -252,6 +252,61 @@ void GameScene::DrawGame()
 
         SetUseZBuffer3D(TRUE);
         DrawString(10, 10, "[Debug Mode] Hitbox Visualizer Active (F1 to Toggle)", GetColor(255, 255, 255));
+        // --- パリィデバッグ情報 ---
+    {
+        const int debugX = 20;
+        int debugY = 120;
+        const int lineH = 22;
+        const unsigned int white = GetColor(255, 255, 255);
+        const unsigned int yellow = GetColor(255, 255, 0);
+        const unsigned int red = GetColor(255, 80, 80);
+        const unsigned int green = GetColor(80, 255, 80);
+
+        DrawFormatString(debugX, debugY, yellow,
+            "[PLAYER] State:%d  Anim:%d (Norm:%.2f End:%d)",
+            static_cast<int>(player.GetCurrentStateID()),
+            player.GetCurrentAnimID(),
+            player.GetAnimNormalizedTime(),
+            player.GetIsAnimationEnd() ? 1 : 0);
+        debugY += lineH;
+
+        DrawFormatString(debugX, debugY, (player.GetParryTimer() > 0.0f) ? green : white,
+            "[PLAYER] ParryTimer:%.3f  Invincible:%d  IsHit:%d  Melee:%d",
+            player.GetParryTimer(),
+            player.GetIsInvincible() ? 1 : 0,
+            player.GetIsHit() ? 1 : 0,
+            player.GetIsMeleeAttacking() ? 1 : 0);
+        debugY += lineH + 6;
+
+        for (size_t i = 0; i < enemies.size(); ++i)
+        {
+            const auto& enemy = enemies[i];
+            if (!enemy) continue;
+
+            AABB enemyAtkAABB;
+            bool hasAtkAABB = enemy->GetCurrentAttackAABB(enemyAtkAABB);
+            bool overlapWithPlayer = hasAtkAABB && CheckAABBOverlap(enemyAtkAABB, player.GetHurtboxAABB());
+
+            DrawFormatString(debugX, debugY, enemy->GetIsDead() ? red : yellow,
+                "[ENEMY %zu] State:%d  Anim:%d (Norm:%.2f)  IsBoss:%d  Dead:%d",
+                i,
+                static_cast<int>(enemy->GetCurrentStateID()),
+                enemy->GetCurrentAnimID(),
+                enemy->GetAnimNormalizedTime(),
+                enemy->GetIsBoss() ? 1 : 0,
+                enemy->GetIsDead() ? 1 : 0);
+            debugY += lineH;
+
+            DrawFormatString(debugX, debugY, (!enemy->GetHasHitTarget()) ? green : red,
+                "          HasHitTarget:%d  Melee:%d  Invincible:%d  AtkAABB:%d  Overlap:%d",
+                enemy->GetHasHitTarget() ? 1 : 0,
+                enemy->GetIsMeleeAttacking() ? 1 : 0,
+                enemy->GetIsInvincible() ? 1 : 0,
+                hasAtkAABB ? 1 : 0,
+                overlapWithPlayer ? 1 : 0);
+            debugY += lineH + 4;
+        }
+    }
     }
 }
 

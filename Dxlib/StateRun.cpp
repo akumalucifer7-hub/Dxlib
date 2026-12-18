@@ -48,13 +48,14 @@ void StateRun::Update(Character& owner, const GameContext& context)
     // 攻撃判定
     if (cmd.isAttack)
     {
-        owner.ChangeState(std::make_unique<StateAttack>(1), context);
+        owner.ChangeState(std::make_unique<StateAttack>(1, true), context);
         return;
     }
 
     // 移動入力がなくなったら Idle へ遷移
     float squareLength = cmd.moveX * cmd.moveX + cmd.moveY * cmd.moveY;
     if (squareLength < 0.001f)
+
     {
         owner.ChangeState(std::make_unique<StateIdle>(), context);
         return;

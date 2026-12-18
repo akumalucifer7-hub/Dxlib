@@ -30,7 +30,6 @@ void CharacterCollision::ResolveCharacterCollisions(Character& player, Character
                 {
                     // 1. パリィ成功・タイマーリセット
                     pPlayer->ClearParryTimer();
-
                     // 2. プレイヤーを敵の方向へ向かせる
                     VECTOR diff = VSub(villain.GetPos(), player.GetPos());
                     diff.y = 0.0f;

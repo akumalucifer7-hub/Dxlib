@@ -52,9 +52,7 @@ void StateIdle::Update(Character& owner, const GameContext& context)
     // 4. 攻撃判定
     if (cmd.isAttack)
     {
-        bool hasDirectionInput = (cmd.moveX != 0.0f || cmd.moveY != 0.0f);
-
-        owner.ChangeState(std::make_unique<StateAttack>(1, hasDirectionInput), context);
+        owner.ChangeState(std::make_unique<StateAttack>(1, true), context);
         return;
     }
 
