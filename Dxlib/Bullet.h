@@ -27,7 +27,7 @@ public:
     }
 
     // 弾丸の生成
-    void SpawnBullet(const VECTOR& startPos, const VECTOR& direction, float speed = 120.0f)
+    void SpawnBullet(const VECTOR& startPos, const VECTOR& direction, float speed = 200.0f)
     {
         Bullet b;
         b.pos = startPos;

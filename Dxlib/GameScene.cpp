@@ -1,6 +1,7 @@
 #include "GameScene.h"
 #include "UserInterface.h"
 #include"StageConfig.h"
+#include"AIController.h"
 std::unique_ptr<Character> GameScene::CreateEnemy(const EnemySpawnInfo& info)
 {
     std::unique_ptr<Character> enemy;
@@ -24,7 +25,6 @@ std::unique_ptr<Character> GameScene::CreateEnemy(const EnemySpawnInfo& info)
         enemy->SetMaxHP(info.maxHP);
         enemy->SetMaxComboSteps(info.maxComboSteps);
         enemy->SetIsBoss(info.isBoss);
-        enemy->Init(context);
     }
     return enemy;
 }
@@ -65,6 +65,7 @@ void GameScene::InitGame(int selectMode, int SCREENWIDTH, int SCREENHEIGHT, Stag
 
     gameObjects.clear();
     enemies.clear();
+    AIController::ResetAttackToken();
     EffectManager::Instance().StopAll();
 
     player.ResetLifeState();

@@ -2,17 +2,18 @@
 #include "StateIdle.h"
 #include "StateRun.h"
 #include "Player.h"
+#include"Villain.h"
 #include "Field.h"
 #include "InputValidation.h"
 #include "IController.h"
 #include "AudioManager.h"
-#include"Field.h"
 
-StateAttack::StateAttack(int attackIndex, bool isParryAttempt)
+StateAttack::StateAttack(int attackIndex, bool isParryAttempt, float cancelNormalizedTime)
     : comboStep(attackIndex)
     , isNextComboRequested(false)
     , stepForwardSpeed(0.0f)
     , isParryAttempt(isParryAttempt)
+    , cancelNormalizedTime(cancelNormalizedTime)
 {
     AudioManager::Instance().Play("Attack", DX_PLAYTYPE_BACK);
 }
@@ -25,20 +26,52 @@ void StateAttack::OnEnter(Character& character, const GameContext& context)
     // キャラクター本体のコンボ段数も同期
     character.SetComboStep(comboStep);
 
-    // 相手への向き直し処理
-    if (context.player && &character != context.player)
-    {
-        VECTOR myPos = character.GetPos();
-        VECTOR playerPos = context.player->GetPos();
-        VECTOR diff = VSub(playerPos, myPos);
-        diff.y = 0.0f;
-
-        if (VSize(diff) > 0.001f)
+        // 相手への向き直し処理
+        if (context.player)
         {
-            float targetAngle = atan2f(diff.x, diff.z) + DX_PI_F;
-            character.SetAngle(targetAngle);
+            VECTOR myPos = character.GetPos();
+            bool hasTarget = false;
+            VECTOR targetPos = VGet(0.0f, 0.0f, 0.0f);
+
+            if (&character != context.player)
+            {
+                // 敵の場合：プレイヤーを向く
+                targetPos = context.player->GetPos();
+                hasTarget = true;
+            }
+            else if (context.enemies)
+            {
+                // プレイヤーの場合：生存している中で最も近い敵を向く
+                float minDistSq = 0.0f;
+                for (const auto& enemy : *context.enemies)
+                {
+                    if (!enemy || enemy->GetIsDead()) continue;
+
+                    VECTOR diff = VSub(enemy->GetPos(), myPos);
+                    diff.y = 0.0f;
+                    float distSq = VSquareSize(diff);
+
+                    if (!hasTarget || distSq < minDistSq) 
+                    {
+                        minDistSq = distSq;
+                        targetPos = enemy->GetPos();
+                        hasTarget = true;
+                    }
+                }
+            }
+
+            if (hasTarget)
+            {
+                VECTOR diff = VSub(targetPos, myPos);
+                diff.y = 0.0f;
+
+                if (VSize(diff) > 0.001f)
+                {
+                    float targetAngle = atan2f(diff.x, diff.z) + DX_PI_F;
+                    character.SetAngle(targetAngle);
+                }
+            }
         }
-    }
 
     // プレイヤーがパリィ攻撃を出したときだけタイマーを設定
     if (isParryAttempt && context.player && &character == context.player)
@@ -46,9 +79,11 @@ void StateAttack::OnEnter(Character& character, const GameContext& context)
         context.player->SetParryTimer(0.35f);
     }
 
-    // comboStep に対応するアニメーションを取得して再生
+    // comboStep に対応するアニメーションを取得して再生（念のためforceReset=true）
     Character::CharacterStateID animID = character.GetAttackAnimID(comboStep);
-    character.SetAnimation(static_cast<int>(animID), false);
+	// ステートIDを更新
+    character.SetCurrentStateID(animID);
+    character.SetAnimation(static_cast<int>(animID), false, true);
 
     stepForwardSpeed = 2.0f;
 }
@@ -94,7 +129,6 @@ void StateAttack::Update(Character& character, const GameContext& context)
 
         character.SetPos(pos);
     }
-  
 
     CommandState cmd = character.GetController()->GetCommand(character, context);
 
@@ -104,20 +138,21 @@ void StateAttack::Update(Character& character, const GameContext& context)
         isNextComboRequested = true;
     }
 
-    // 2. アニメーション終了時にコンボ派生判定
+    // 2. キャンセル可能タイミングに達しており、先行入力があれば即座に次の段へ移行
+    if (isNextComboRequested &&
+        character.GetAnimNormalizedTime() >= cancelNormalizedTime &&
+        comboStep < character.GetMaxComboSteps())
+    {
+        character.ChangeState(std::make_unique<StateAttack>(comboStep + 1), context);
+        return;
+    }
+
+    // 3. キャンセルせずアニメーションが終了したら Idle へ戻る
     if (character.GetIsAnimationEnd())
     {
-        if (isNextComboRequested && comboStep < character.GetMaxComboSteps())
-        {
-            character.ChangeState(std::make_unique<StateAttack>(comboStep + 1), context);
-        }
-        else
-        {
-            character.ResetComboStep();
-            character.ChangeState(std::make_unique<StateIdle>(), context);
-        }
+        character.ResetComboStep();
+        character.ChangeState(std::make_unique<StateIdle>(), context);
     }
-	
 }
 
 void StateAttack::OnExit(Character& character, const GameContext& context)

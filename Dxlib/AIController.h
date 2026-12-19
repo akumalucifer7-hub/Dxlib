@@ -4,6 +4,7 @@
 #include "IController.h"
 #include "DxLib.h"
 #include <vector>
+
 class AIController : public IController
 {
 public:
@@ -25,13 +26,23 @@ public:
     };
 
     AIController();
-    ~AIController() override = default;
+    ~AIController() override;
 
     CommandState GetCommand(const Character& owner, const GameContext& context) const override;
 
+    // ステージ切り替え・リトライ時に呼ぶと安全
+    static void ResetAttackToken();
+
 private:
-	// ★ 追跡経路の管理用変数
-	// mutable を付けることで、const メソッド内でも変更可能にする
+    // ★ 全AIで共有する攻撃権管理
+    static const AIController* currentAttacker; // 現在攻撃権を持っているAI
+    static int nextGlobalAttackTimeMs;          // 次に誰かが攻撃可能になる時刻(ms)
+    static constexpr int globalCooldownMs = 1000; // 攻撃終了後、次の敵が攻撃するまでの間隔(1.0秒)
+
+    bool TryAcquireAttackToken() const;
+    void ReleaseAttackToken() const;
+
+    // 追跡経路の管理用変数
     mutable std::vector<VECTOR> currentPath;
     mutable int currentWaypointIndex = 0;
     mutable float pathUpdateTimer = 0.0f;
@@ -40,9 +51,9 @@ private:
     mutable float stateTimer = 0.0f;
     mutable float attackCooldown = 0.0f;
 
-    // ★ 牽制行動のバリエーション管理用変数
+    // 牽制行動のバリエーション管理用変数
     mutable KeepDistType currentKeepType = KeepDistType::Back;
-    mutable float keepTypeTimer = 0.0f; // 牽制パターンの切替タイマー
+    mutable float keepTypeTimer = 0.0f;
 
     const float detectionRange = 150.0f;
     const float attackRange = 10.0f;

@@ -7,7 +7,7 @@
 
 void GunAttackState::OnEnter(Character& owner, const GameContext& context)
 {
-    owner.SetAnimation(static_cast<int>(Character::CharacterStateID::GunAttack), false);
+    owner.SetAnimation(static_cast<int>(Character::CharacterStateID::GunAttack), false,true);
     hasFired = false;
     isNextAttackRequested = false; // 念のため初期化
 }
@@ -18,7 +18,7 @@ void GunAttackState::Update(Character& owner, const GameContext& context)
     if (owner.GetController())
     {
         CommandState cmd = owner.GetController()->GetCommand(owner, context);
-        if (cmd.isAttack) // 銃攻撃の入力フラグ
+        if (cmd.isGunAttack) // 銃攻撃の入力フラグ
         {
             isNextAttackRequested = true;
         }

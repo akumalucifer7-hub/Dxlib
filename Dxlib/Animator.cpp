@@ -1,7 +1,8 @@
 #include "Animator.h"
 
-void Animator::initAnimator(int modele1, Animstate& state,int defaultAnimIndex)
+void Animator::initAnimator(int modele1, Animstate& state, int defaultAnimIndex)
 {
+	// 初期化時にアニメーションを設定
 	state.AttachIndex = MV1AttachAnim(modele1, defaultAnimIndex, -1, FALSE);
 	state.CurrentAnimation = defaultAnimIndex;
 }
@@ -11,8 +12,8 @@ void Animator::updateAnimator(int modele1, Animstate& state, int nextAnimIndex, 
 	state.NextAnimation = nextAnimIndex;
 	state.IsLoop = isLoop;
 
-	// アニメーションの切り替えとブレンド
-	if (state.NextAnimation != state.CurrentAnimation)
+	// アニメーションの切り替えとブレンド（forceResetがtrueなら同一アニメでも先頭から再生し直す）
+	if (state.NextAnimation != state.CurrentAnimation || state.forceReset)
 	{
 		if (state.oldIndex != -1)
 		{
@@ -22,9 +23,12 @@ void Animator::updateAnimator(int modele1, Animstate& state, int nextAnimIndex, 
 		state.oldIndex = state.AttachIndex;
 		state.AttachIndex = MV1AttachAnim(modele1, state.NextAnimation);
 		state.CurrentAnimation = state.NextAnimation;
-		// 時間をリセット 
+
+		// 時間をリセット
 		state.PlayTime = 0.0f;
 		state.BlendRate = 0.0f;
+		state.isAnimationEnd = false;
+		state.forceReset = false;
 		MV1PhysicsResetState(modele1);
 	}
 
@@ -44,6 +48,9 @@ void Animator::updateAnimator(int modele1, Animstate& state, int nextAnimIndex, 
 			state.oldIndex = -1;
 		}
 	}
+
+	// 総再生時間を終了判定より前に取得する
+	state.TotalTime = MV1GetAttachAnimTotalTime(modele1, state.AttachIndex);
 
 	// 再生時間を進める
 	state.PlayTime += 45.0f * deltaTime;
@@ -66,7 +73,6 @@ void Animator::updateAnimator(int modele1, Animstate& state, int nextAnimIndex, 
 		state.isAnimationEnd = false; // 再生中はfalseにしておく
 	}
 
-	state.TotalTime = MV1GetAttachAnimTotalTime(modele1, state.AttachIndex);
 	// 再生時間をセットする
 	MV1SetAttachAnimTime(modele1, state.AttachIndex, state.PlayTime);
 }

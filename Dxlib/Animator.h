@@ -12,13 +12,19 @@ struct Animstate
 	int oldIndex = -1;
 	int AttachIndex = -1;
 	bool isAnimationEnd = false;
+	bool forceReset = false; // ★追加：同一アニメでも先頭から再生し直すフラグ
 
 	int CurrentAnimation = -1;
 	int NextAnimation = -1;
 	bool IsLoop = false;
-	float GetNormalizedTime() const { return PlayTime / TotalTime; }
+
+	float GetNormalizedTime() const
+	{
+		return (TotalTime > 0.0f) ? (PlayTime / TotalTime) : 0.0f;
+	}
 	bool GetIsAnimationEnd() const { return isAnimationEnd; }
 };
+
 class Animator
 {
 public:
@@ -27,7 +33,4 @@ public:
 
 	// アニメーションIndex(int)とループ判定(bool)を受け取るように変更
 	void updateAnimator(int modele1, Animstate& state, int nextAnimIndex, bool isLoop, float deltaTime);
-
-	
-	
 };

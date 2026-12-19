@@ -86,7 +86,7 @@ public:
     int GetLevel() const { return CharacterLevel; }
     int GetAttackPower() const { return AttackPower; }
     bool GetIsAnimationEnd() const { return animstate.isAnimationEnd; }
-    void SetAnimation(int animID, bool isLoop) { currentAnimID = animID; isAnimLoop = isLoop; }
+    void SetAnimation(int animID, bool isLoop, bool forceReset = false) {currentAnimID = animID; isAnimLoop = isLoop; animstate.isAnimationEnd = false; if (forceReset) { animstate.forceReset = true;} }
     int GetCurrentAnimID() const { return currentAnimID; }
     const IController* GetController() const { return controller.get(); }
 

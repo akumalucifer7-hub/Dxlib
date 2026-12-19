@@ -15,6 +15,8 @@ void StateIdle::OnEnter(Character& owner, const GameContext& context)
     // 2. Idleアニメーションの再生
     // （CharacterStateID::Idle に対応するアニメーションIDを指定）
     owner.SetAnimation(static_cast<int>(Character::CharacterStateID::Idle), true);
+	// 3. ステートIDを更新
+    owner.SetCurrentStateID(Character::CharacterStateID::Idle);
 }
 
 void StateIdle::Update(Character& owner, const GameContext& context)
@@ -77,5 +79,7 @@ void StateIdle::Update(Character& owner, const GameContext& context)
 
 void StateIdle::OnExit(Character& owner, const GameContext& context)
 {
+    owner.SetIsInvincible(false);
+    owner.SetCurrentStateID(Character::CharacterStateID::Idle);
     // 待機状態を抜ける際の共通処理（必要に応じて記述）
 }

@@ -9,6 +9,7 @@
 #include"IController.h"
 #include"Player.h"
 #include"EffectManager.h"
+#include "Field.h"
 void CharacterCollision::ResolveCharacterCollisions(Character& player, Character& villain, const GameContext& context)
 {
     player.SetIsHit(false);
@@ -63,9 +64,9 @@ void CharacterCollision::ResolveCharacterCollisions(Character& player, Character
     {
         if (CheckAABBOverlap(playerAttackAABB, villain.GetHurtboxAABB()))
         {
-            if (!villain.GetIsInvincible() &&
-                villain.GetCurrentStateID() != Character::CharacterStateID::Damage1)
+            if (!player.GetHasHitTarget() && !villain.GetIsInvincible())
             {
+                player.SetHasHitTarget(true);
                 hitPos = CalculateHitPosition(playerAttackAABB, villain.GetHurtboxAABB());
                 EffectManager::Instance().Play("HitSlash", hitPos, player.GetAngle(), 1.0f);
                 villain.OnTakeDamage(context);
@@ -77,11 +78,32 @@ void CharacterCollision::ResolveCharacterCollisions(Character& player, Character
     // 3. キャラクター同士のめり込み押し出し
     VECTOR playerPos = player.GetPos();
     VECTOR villainPos = villain.GetPos();
+    VECTOR prevPlayerPos = playerPos;
+    VECTOR prevVillainPos = villainPos;
 
     ResolveAABBPushoutXZ(
         player.GetHurtboxAABB(), playerPos,
         villain.GetHurtboxAABB(), villainPos
     );
+
+    if (context.field)
+    {
+        VECTOR playerPush = VSub(playerPos, prevPlayerPos);
+        if (VSquareSize(playerPush) > 0.0001f)
+        {
+            VECTOR safePlayerPos = context.field->WallCollision(prevPlayerPos, playerPush);
+            playerPos.x = safePlayerPos.x;
+            playerPos.z = safePlayerPos.z;
+        }
+
+        VECTOR villainPush = VSub(villainPos, prevVillainPos);
+        if (VSquareSize(villainPush) > 0.0001f)
+        {
+            VECTOR safeVillainPos = context.field->WallCollision(prevVillainPos, villainPush);
+            villainPos.x = safeVillainPos.x;
+            villainPos.z = safeVillainPos.z;
+        }
+    }
 
     player.SetPos(playerPos);
     villain.SetPos(villainPos);
