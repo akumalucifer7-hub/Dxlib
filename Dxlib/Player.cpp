@@ -20,6 +20,7 @@ void Player::Init(const GameContext& context)
     modelHandle = MV1LoadModel("Assets/3Dmodel/natsuki_karin_mmd_vrm/夏色花梨.pmx");
     centerFrameIndex = MV1SearchFrame(modelHandle, "センター");
     SwordItems.InitWeapon("Assets/3Dmodel/weapons/匙式大直剣/匙式大直剣.pmx", "グリップ1");
+    SwordItems.SetTrailConfig(Weapon::BladeAxis::PlusY, 1.5f, 12.0f, 0.18f);
     GunItemsRight.InitWeapon("Assets/3Dmodel/weapons/DesertEagle_MMD/DesertEagle.pmx", "全ての親");
     GunItemsLeft.InitWeapon("Assets/3Dmodel/weapons/DesertEagle_MMD/DesertEagle.pmx", "全ての親");
 
@@ -83,8 +84,6 @@ void Player::Init(const GameContext& context)
 
 void Player::Update(const GameContext& context)
 {
-
-
     // 基底クラスの物理計算・ステート更新・アニメーション処理
     Character::Update(context);
 
@@ -92,6 +91,8 @@ void Player::Update(const GameContext& context)
     Character::FrameRotate();
     AttatchItems();
 
+    // ★ アタッチ完了後の最新ボーン位置で軌跡を更新
+    SwordItems.UpdateTrail(context.deltaTime);
 }
 
 void Player::OnTakeDamage(const GameContext& context)
@@ -121,9 +122,10 @@ void Player::Draw()
     // 基底クラスのモデル描画
     Character::Draw();
 
-    // 武器の描画
-
+    // 武器と斬撃軌跡の描画
     SwordItems.DrawWeapon();
+    SwordItems.DrawTrail();
+
     if (!isMeleeAttacking)
     {
         GunItemsRight.DrawWeapon();
@@ -131,9 +133,10 @@ void Player::Draw()
     }
 }
 
-void Player::DrawDebug() 
+void Player::DrawDebug()
 {
-    // 当たり判定のデバッグ枠を描画
+    // 当たり判定のデバッグ枠と、軌跡の開始点(緑)・先端点(赤)を描画
     collision.DrawDebug(*this);
+    SwordItems.DrawTrailDebugPoints();
     DrawFormatString(10, 500, GetColor(255, 255, 255), "AnimID: %d, AttachIndex: %d", currentAnimID, animstate.AttachIndex);
 }

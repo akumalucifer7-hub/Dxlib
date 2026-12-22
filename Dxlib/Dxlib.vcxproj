@@ -142,6 +142,7 @@
     <ClCompile Include="GameContext.cpp" />
     <ClCompile Include="GameOverScene.cpp" />
     <ClCompile Include="GameScene.cpp" />
+    <ClCompile Include="InputConfig.cpp" />
     <ClCompile Include="InputValidation.cpp" />
     <ClCompile Include="OptionScene.cpp" />
     <ClCompile Include="Pathfinder.cpp" />
@@ -186,6 +187,7 @@
     <ClInclude Include="GameScene.h" />
     <ClInclude Include="ICharacterState.h" />
     <ClInclude Include="IController.h" />
+    <ClInclude Include="InputConfig.h" />
     <ClInclude Include="InputValidation.h" />
     <ClInclude Include="OptionScene.h" />
     <ClInclude Include="Pathfinder.h" />

@@ -3,6 +3,7 @@
 #include "StateRun.h"
 #include "Player.h"
 #include"Villain.h"
+#include"Weapon.h"
 #include "Field.h"
 #include "InputValidation.h"
 #include "IController.h"
@@ -86,6 +87,8 @@ void StateAttack::OnEnter(Character& character, const GameContext& context)
     character.SetAnimation(static_cast<int>(animID), false, true);
 
     stepForwardSpeed = 2.0f;
+
+    
 }
 
 void StateAttack::Update(Character& character, const GameContext& context)
@@ -153,14 +156,22 @@ void StateAttack::Update(Character& character, const GameContext& context)
         character.ResetComboStep();
         character.ChangeState(std::make_unique<StateIdle>(), context);
     }
+
+    if (context.player && &character == context.player)
+    {
+        float normTime = character.GetAnimNormalizedTime();
+        bool swingActive = (normTime >= 0.15f && normTime <= 0.75f);
+        context.player->GetSword().SetTrailActive(swingActive);
+    }
 }
 
 void StateAttack::OnExit(Character& character, const GameContext& context)
 {
     character.SetIsMeleeAttacking(false);
-    // プレイヤー自身の StateAttack を抜けるときだけタイマーをクリア
+
     if (context.player && &character == context.player)
     {
+        context.player->GetSword().SetTrailActive(false);
         context.player->ClearParryTimer();
     }
 }

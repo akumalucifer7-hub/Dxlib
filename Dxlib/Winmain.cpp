@@ -10,6 +10,7 @@
 #include "FadeManager.h"
 #include "StageConfig.h"
 #include"StageSelectScene.h"
+#include "InputConfig.h"
 #pragma warning(disable: C4819)
 using namespace DxLib;
 
@@ -43,6 +44,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     }
     EffectManager::Instance().Load("MuzzleFlash", "Assets/Effects/muzzle_flash/muzzle_flash.efkefc", 0.5f);
     EffectManager::Instance().Load("HitSlash", "Assets/Effects/hit_slash/hit_slash.efkefc", 2.0f);
+    InputConfig::Instance().LoadOrCreateDefault(InputConfig::GetDefaultPath(ConfigFormat::Json));
     SetDrawScreen(DX_SCREEN_BACK);
 
     // 3. ÉQÅ[ÉÄä«óùïœêî & ÉVÅ[Éìèâä˙âª
@@ -56,8 +58,8 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine
     bool stageChanged = false;
     ModeState modeState = ModeState::TitleMode;
     StageID currentStage = StageID::NormalStage;
+    auto& input = InputValidation::Instance();
     bool unlockedExtraStage = false;
-    InputValidation& input = InputValidation::Instance();
     GameContext context;
     context.input = &input;
 

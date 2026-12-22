@@ -51,10 +51,7 @@ inline StageConfig GetStageConfig(StageID id)
             "Assets/3Dmodel/Field/美術館中庭/美術館中庭.pmx",
             "Assets/3Dmodel/Field/Ruin/01_Ruin_Sky.pmx",
             {
-                // ボス1体 ＋ 護衛2体の計3体を同時配置（敵ごとに modelPath / weaponPath を変更可能）
-                { EnemyType::DualBladeBoss, VGet(0.0f, 0.0f,  50.0f), 150.0f, 4, true,  defaultModel, defaultWeapon },
-                { EnemyType::LightSoldier,  VGet(-25.0f, 0.0f, 35.0f),  60.0f, 2, false, defaultModel, defaultWeapon },
-                { EnemyType::LightSoldier,  VGet(25.0f, 0.0f,  35.0f),  60.0f, 2, false, defaultModel, defaultWeapon }
+                { EnemyType::DualBladeBoss, VGet(0.0f, 0.0f, 30.0f), 150.0f, 4, true, defaultModel, defaultWeapon }
             }
         };
     }
@@ -66,7 +63,9 @@ inline StageConfig GetStageConfig(StageID id)
         "Assets/3Dmodel/Field/美術館中庭/美術館中庭.pmx",
         "Assets/3Dmodel/Field/Ruin/01_Ruin_Sky.pmx",
         {
-            { EnemyType::DualBladeBoss, VGet(0.0f, 0.0f, 30.0f), 100.0f, 2, true, defaultModel, defaultWeapon }
+              { EnemyType::LightSoldier, VGet(0.0f, 0.0f,  50.0f), 60.0f, 2, false,  defaultModel, defaultWeapon },
+                { EnemyType::LightSoldier,  VGet(-40.0f, 0.0f, 35.0f),  60.0f, 2, false, defaultModel, defaultWeapon },
+                { EnemyType::LightSoldier,  VGet(40.0f, 0.0f,  35.0f),  60.0f, 2, false, defaultModel, defaultWeapon }
         }
     };
 }

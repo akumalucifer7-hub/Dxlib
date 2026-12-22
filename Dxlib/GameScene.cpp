@@ -2,6 +2,8 @@
 #include "UserInterface.h"
 #include"StageConfig.h"
 #include"AIController.h"
+
+#include "InputConfig.h"
 std::unique_ptr<Character> GameScene::CreateEnemy(const EnemySpawnInfo& info)
 {
     std::unique_ptr<Character> enemy;
@@ -306,6 +308,26 @@ void GameScene::DrawGame()
                 hasAtkAABB ? 1 : 0,
                 overlapWithPlayer ? 1 : 0);
             debugY += lineH + 4;
+        }
+        {
+            const auto& cfg = InputConfig::Instance();
+            const auto& atk = cfg.GetBinding(GameAction::Attack);
+            const auto& fwd = cfg.GetBinding(GameAction::MoveForward);
+
+            DrawFormatString(10, 10, GetColor(255, 255, 0),
+                "[InputConfig] Attack: Key=%s / Mouse=%s / Pad=%s",
+                InputConfig::KeyCodeToString(atk.keyCode),
+                InputConfig::MouseToString(atk.mouseButton),
+                InputConfig::GamepadToString(atk.gamepad));
+
+            DrawFormatString(10, 30, GetColor(255, 255, 0),
+                "[InputConfig] MoveForward: Key=%s  |  PadConnected=%d",
+                InputConfig::KeyCodeToString(fwd.keyCode),
+                InputValidation::Instance().IsControllerConnected() ? 1 : 0);
+
+            DrawFormatString(10, 50, GetColor(255, 160, 160),
+                "[InputConfig] LastError: %s",
+                cfg.GetLastError().empty() ? "(none)" : cfg.GetLastError().c_str());
         }
     }
     }

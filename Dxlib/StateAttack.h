@@ -16,4 +16,6 @@ private:
     float stepForwardSpeed;      // 前進速度
     bool isParryAttempt;         // パリィ攻撃かどうか
     float cancelNormalizedTime;  // 次段へキャンセル可能になるアニメーション進行度 (0.0f〜1.0f)
+
+ 
 };

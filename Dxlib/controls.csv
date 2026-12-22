@@ -1,0 +1,10 @@
+action,keyboard,mouse,gamepad
+MoveForward,W,NONE,NONE
+MoveBackward,S,NONE,NONE
+MoveLeft,A,NONE,NONE
+MoveRight,D,NONE,NONE
+Attack,Q,LEFT,X
+Evade,Z,RIGHT,B
+Jump,SPACE,NONE,A
+Special,LSHIFT,NONE,Y
+GunAttack,E,MIDDLE,RT

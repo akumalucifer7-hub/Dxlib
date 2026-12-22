@@ -29,6 +29,7 @@ public:
 	void SetParryTimer(float time) { parryTimer = time; }
 	float GetParryTimer() const { return parryTimer; }
 	void ClearParryTimer() { parryTimer = 0.0f; }
+	Weapon& GetSword() { return SwordItems; }
 	Weapon& GetRightGun() { return GunItemsRight; }
 	Weapon& GetLeftGun() { return GunItemsLeft; }
 private:

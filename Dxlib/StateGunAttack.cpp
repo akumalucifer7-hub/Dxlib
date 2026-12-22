@@ -10,6 +10,37 @@ void GunAttackState::OnEnter(Character& owner, const GameContext& context)
     owner.SetAnimation(static_cast<int>(Character::CharacterStateID::GunAttack), false,true);
     hasFired = false;
     isNextAttackRequested = false; // 念のため初期化
+
+		if (context.enemies)
+		{
+			VECTOR myPos = owner.GetPos();
+			bool hasTarget = false;
+			VECTOR targetPos = VGet(0.0f, 0.0f, 0.0f);
+			// 生存している中で最も近い敵を向く
+			float minDistSq = 0.0f;
+			for (const auto& enemy : *context.enemies)
+			{
+				if (!enemy || enemy->GetIsDead()) continue;
+				VECTOR diff = VSub(enemy->GetPos(), myPos);
+				diff.y = 0.0f;
+				float distSq = VSquareSize(diff);
+				if (!hasTarget || distSq < minDistSq)
+				{
+					minDistSq = distSq;
+					targetPos = enemy->GetPos();
+					hasTarget = true;
+				}
+			}
+			if (hasTarget)
+			{
+				VECTOR dirToTarget = VSub(targetPos, myPos);
+				dirToTarget.y = 0.0f; // 水平方向のみ
+				dirToTarget = VNorm(dirToTarget);
+				float angleToTarget = atan2f(-dirToTarget.x, -dirToTarget.z);
+				owner.SetAngle(angleToTarget);
+			}
+		}
+    
 }
 
 void GunAttackState::Update(Character& owner, const GameContext& context)

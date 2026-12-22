@@ -1,0 +1,47 @@
+{
+  "MoveForward": {
+    "keyboard": "W",
+    "mouse": "NONE",
+    "gamepad": "NONE"
+  },
+  "MoveBackward": {
+    "keyboard": "S",
+    "mouse": "NONE",
+    "gamepad": "NONE"
+  },
+  "MoveLeft": {
+    "keyboard": "A",
+    "mouse": "NONE",
+    "gamepad": "NONE"
+  },
+  "MoveRight": {
+    "keyboard": "D",
+    "mouse": "NONE",
+    "gamepad": "NONE"
+  },
+  "Attack": {
+    "keyboard": "Q",
+    "mouse": "LEFT",
+    "gamepad": "X"
+  },
+  "Evade": {
+    "keyboard": "Z",
+    "mouse": "RIGHT",
+    "gamepad": "B"
+  },
+  "Jump": {
+    "keyboard": "SPACE",
+    "mouse": "NONE",
+    "gamepad": "A"
+  },
+  "Special": {
+    "keyboard": "LSHIFT",
+    "mouse": "NONE",
+    "gamepad": "Y"
+  },
+  "GunAttack": {
+    "keyboard": "E",
+    "mouse": "MIDDLE",
+    "gamepad": "RT"
+  }
+}

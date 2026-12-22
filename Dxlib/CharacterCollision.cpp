@@ -46,8 +46,7 @@ void CharacterCollision::ResolveCharacterCollisions(Character& player, Character
                     villain.SetIsMeleeAttacking(false);
                     villain.SetHasHitTarget(true); // 残存Hitboxの無効化
 
-                    // ★ 敵側を被弾/怯みステート（StateDamage等）へ強制遷移させて攻撃を完全に叩き落とす
-                    villain.OnTakeDamage(context);
+                 
                 }
                 else if (!player.GetIsInvincible())
                 {
